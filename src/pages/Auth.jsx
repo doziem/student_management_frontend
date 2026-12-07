@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { FiBookOpen } from "react-icons/fi";
+import { isSupportedUser } from "../auth/session.js";
 
 const inputClass =
   "mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100";
@@ -55,7 +56,7 @@ export default function Auth({ mode }) {
           state: { message: "Account created. Sign in with your email and password." },
         });
       } else {
-        if (typeof result.token !== "string" || !result.token || !result.user) {
+        if (typeof result.token !== "string" || !result.token || !isSupportedUser(result.user)) {
           throw new Error("The server returned an invalid sign-in response.");
         }
         sessionStorage.setItem("authToken", result.token);

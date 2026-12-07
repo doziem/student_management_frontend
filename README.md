@@ -13,6 +13,12 @@ are kept in session storage until sign-out or the browser tab is closed. Existin
 dashboard routes remain accessible without signing in; the backend enforces
 authorization on its protected endpoints.
 
+After sign-in, the dashboard displays a student, teacher, or admin view based
+on the role returned by the backend. The dashboard and linked section pages do
+not yet display live school data. Role-based presentation in the frontend is
+not an authorization mechanism; protected operations must be enforced by the
+backend.
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:

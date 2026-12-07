@@ -8,6 +8,7 @@ import {
   FiSettings,
   FiUsers,
 } from "react-icons/fi";
+import { parseSession } from "../auth/session.js";
 
 const navItems = [
   { to: "/", label: "Dashboard", Icon: FiHome, end: true },
@@ -25,8 +26,8 @@ const linkClass = ({ isActive }) =>
 
 const Layout = () => {
   const [isExpanded, setIsExpanded] = useState(false);
-  const [isSignedIn, setIsSignedIn] = useState(
-    () => Boolean(sessionStorage.getItem("authToken")),
+  const [session, setSession] = useState(
+    () => parseSession(sessionStorage.getItem("authToken"), sessionStorage.getItem("authUser")),
   );
 
   return (
@@ -88,13 +89,13 @@ const Layout = () => {
               placeholder="Search"
             />
           </div>
-          {isSignedIn ? (
+          {session.hasToken ? (
             <button
               type="button"
               onClick={() => {
                 sessionStorage.removeItem("authToken");
                 sessionStorage.removeItem("authUser");
-                setIsSignedIn(false);
+                setSession({ user: null, hasToken: false, invalid: false });
               }}
               className="shrink-0 rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100"
             >
@@ -107,7 +108,7 @@ const Layout = () => {
           )}
         </header>
         <main className="flex-1 p-4 sm:p-6">
-          <Outlet />
+          <Outlet context={session} />
         </main>
       </div>
     </div>
