@@ -1,5 +1,18 @@
 # React + Vite
 
+## Authentication
+
+Run the student management backend and `npm run dev`. The development server
+proxies `/auth` to `http://localhost:3000` by default. Set `VITE_BACKEND_URL` in
+a local `.env.local` file if the backend listens elsewhere, then restart Vite.
+For production, configure the web server to proxy `/auth` to the backend.
+
+Students and teachers can register at `/register` and sign in at `/login`.
+Registration does not sign the user in automatically. The login token and user
+are kept in session storage until sign-out or the browser tab is closed. Existing
+dashboard routes remain accessible without signing in; the backend enforces
+authorization on its protected endpoints.
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:

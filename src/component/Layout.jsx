@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { NavLink, Outlet } from "react-router-dom";
+import { Link, NavLink, Outlet } from "react-router-dom";
 import {
   FiAward,
   FiBookOpen,
@@ -25,6 +25,9 @@ const linkClass = ({ isActive }) =>
 
 const Layout = () => {
   const [isExpanded, setIsExpanded] = useState(false);
+  const [isSignedIn, setIsSignedIn] = useState(
+    () => Boolean(sessionStorage.getItem("authToken")),
+  );
 
   return (
     <div className="flex min-h-screen bg-gray-100">
@@ -85,6 +88,23 @@ const Layout = () => {
               placeholder="Search"
             />
           </div>
+          {isSignedIn ? (
+            <button
+              type="button"
+              onClick={() => {
+                sessionStorage.removeItem("authToken");
+                sessionStorage.removeItem("authUser");
+                setIsSignedIn(false);
+              }}
+              className="shrink-0 rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100"
+            >
+              Sign out
+            </button>
+          ) : (
+            <Link to="/login" className="shrink-0 rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100">
+              Sign in
+            </Link>
+          )}
         </header>
         <main className="flex-1 p-4 sm:p-6">
           <Outlet />
