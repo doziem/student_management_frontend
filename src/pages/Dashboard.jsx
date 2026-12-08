@@ -105,7 +105,7 @@ function Dashboard() {
           ))}
         </div>
         <p className="mt-4 text-sm text-slate-500">
-          These section pages are placeholders; school data is not connected yet.
+          Classes and subjects are available on their respective pages.
         </p>
       </section>
 

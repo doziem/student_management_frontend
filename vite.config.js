@@ -13,6 +13,14 @@ export default defineConfig(({ mode }) => {
           target: env.VITE_BACKEND_URL || "http://localhost:3000",
           changeOrigin: true,
         },
+        "/classes": {
+          target: env.VITE_BACKEND_URL || "http://localhost:3000",
+          changeOrigin: true,
+        },
+        "/subjects": {
+          target: env.VITE_BACKEND_URL || "http://localhost:3000",
+          changeOrigin: true,
+        },
       },
     },
   };

@@ -3,9 +3,10 @@
 ## Authentication
 
 Run the student management backend and `npm run dev`. The development server
-proxies `/auth` to `http://localhost:3000` by default. Set `VITE_BACKEND_URL` in
-a local `.env.local` file if the backend listens elsewhere, then restart Vite.
-For production, configure the web server to proxy `/auth` to the backend.
+proxies `/auth`, `/classes` and `/subjects` to `http://localhost:3000` by
+default. Set `VITE_BACKEND_URL` in a local `.env.local` file if the backend
+listens elsewhere, then restart Vite. For production, configure the web server
+to proxy these paths to the backend.
 
 Students and teachers can register at `/register` and sign in at `/login`.
 Registration does not sign the user in automatically. The login token and user
@@ -14,10 +15,14 @@ dashboard routes remain accessible without signing in; the backend enforces
 authorization on its protected endpoints.
 
 After sign-in, the dashboard displays a student, teacher, or admin view based
-on the role returned by the backend. The dashboard and linked section pages do
-not yet display live school data. Role-based presentation in the frontend is
-not an authorization mechanism; protected operations must be enforced by the
-backend.
+on the role returned by the backend. Signed-in users can view classes and
+subjects; admins can create, edit and delete them on their respective pages.
+Admins can also open the creation pages directly at `/class/new` and
+`/subject/new`. Creation requires the corresponding backend endpoint to be
+available.
+Deleting a class or subject may also delete related records. Role-based
+presentation in the frontend is not an authorization mechanism; protected
+operations must be enforced by the backend.
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 

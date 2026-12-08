@@ -1,0 +1,52 @@
+export class HttpError extends Error {
+  constructor(message, status, options) {
+    super(message, options);
+    this.name = "HttpError";
+    this.status = status;
+  }
+}
+
+export async function request(path, { token, method = "GET", body, signal }) {
+  if (!token) throw new Error("Your session has expired. Sign in again.");
+
+  const response = await fetch(path, {
+    method,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      ...(body && { "Content-Type": "application/json" }),
+    },
+    ...(body && { body: JSON.stringify(body) }),
+    signal,
+  });
+
+  if (response.status === 204 && response.ok) return null;
+
+  let result;
+  try {
+    result = await response.json();
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+    if (!response.ok) {
+      throw new HttpError(`Request failed (HTTP ${response.status}).`, response.status, { cause: error });
+    }
+    throw new Error("The server returned an invalid response.", { cause: error });
+  }
+  if (!response.ok) {
+    throw new HttpError(result?.message || `Request failed (HTTP ${response.status}).`, response.status);
+  }
+  return result;
+}
+
+export function recordFrom(result, key, isValid) {
+  const record = result?.[key];
+  if (!isValid(record)) throw new Error(`The server returned an invalid ${key}.`);
+  return record;
+}
+
+export function recordsFrom(result, key, isValid) {
+  const records = result?.[key];
+  if (!Array.isArray(records) || !records.every(isValid)) {
+    throw new Error(`The server returned an invalid ${key} list.`);
+  }
+  return records;
+}

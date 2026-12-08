@@ -1,5 +1,22 @@
-const Class = () => (
-  <h1 className="text-xl font-bold sm:text-2xl">Class</h1>
-);
+import ResourcePage from "../component/ResourcePage.jsx";
+import { createClass, deleteClass, getClasses, updateClass } from "../services/classes.js";
 
-export default Class;
+const config = {
+  label: "Class",
+  plural: "Classes",
+  path: "/class",
+  separateCreation: true,
+  detailKey: "academic_year",
+  detailLabel: "Academic year",
+  detailPlaceholder: "e.g. 2026/2027",
+  nameMaxLength: 50,
+  detailMaxLength: 9,
+  list: getClasses,
+  create: createClass,
+  update: updateClass,
+  remove: deleteClass,
+};
+
+export default function Class({ createOnly = false }) {
+  return <ResourcePage config={config} createOnly={createOnly} />;
+}

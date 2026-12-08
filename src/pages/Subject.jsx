@@ -1,5 +1,21 @@
-const Subject = () => (
-  <h1 className="text-xl font-bold sm:text-2xl">Subject</h1>
-);
+import ResourcePage from "../component/ResourcePage.jsx";
+import { createSubject, deleteSubject, getSubjects, updateSubject } from "../services/subjects.js";
 
-export default Subject;
+const config = {
+  label: "Subject",
+  plural: "Subjects",
+  path: "/subject",
+  separateCreation: true,
+  detailKey: "code",
+  detailLabel: "Subject code",
+  nameMaxLength: 100,
+  detailMaxLength: 20,
+  list: getSubjects,
+  create: createSubject,
+  update: updateSubject,
+  remove: deleteSubject,
+};
+
+export default function Subject({ createOnly = false }) {
+  return <ResourcePage config={config} createOnly={createOnly} />;
+}

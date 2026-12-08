@@ -1,0 +1,350 @@
+import { useEffect, useState } from "react";
+import { Link, useOutletContext } from "react-router-dom";
+import { HttpError } from "../services/request.js";
+import NotFoundState from "./NotFoundState.jsx";
+
+const inputClass =
+  "mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100";
+const buttonClass =
+  "rounded-lg px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60";
+
+export default function ResourcePage({ config, createOnly = false }) {
+  const { user, invalid } = useOutletContext();
+  const [records, setRecords] = useState([]);
+  const [loading, setLoading] = useState(!createOnly);
+  const [loadError, setLoadError] = useState(null);
+  const [reload, setReload] = useState(0);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [name, setName] = useState("");
+  const [detail, setDetail] = useState("");
+
+  useEffect(() => {
+    if (!user || createOnly) return undefined;
+    const controller = new AbortController();
+    config
+      .list(sessionStorage.getItem("authToken"), controller.signal)
+      .then((items) => {
+        setRecords(items);
+        setLoadError(null);
+      })
+      .catch((requestError) => {
+        if (!controller.signal.aborted) setLoadError(requestError);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [config, user, reload, createOnly]);
+
+  function resetForm() {
+    setEditing(null);
+    setName("");
+    setDetail("");
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    const trimmedName = name.trim();
+    const trimmedDetail = detail.trim();
+    setError("");
+    setMessage("");
+    if (!trimmedName || !trimmedDetail) {
+      setError(`Enter a name and ${config.detailLabel.toLowerCase()}.`);
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const token = sessionStorage.getItem("authToken");
+      const saved = editing
+        ? await config.update(token, editing, trimmedName, trimmedDetail)
+        : await config.create(token, trimmedName, trimmedDetail);
+      setRecords((items) =>
+        editing
+          ? items.map((item) => (item.id === editing.id ? saved : item))
+          : [...items, saved],
+      );
+      setMessage(
+        `${config.label} ${editing ? "updated" : "created"} successfully.`,
+      );
+      resetForm();
+    } catch (requestError) {
+      setError(
+        requestError instanceof HttpError && requestError.status === 404
+          ? editing
+            ? `The requested ${config.label.toLowerCase()} could not be found. Refresh the page and try again.`
+            : `The ${config.label.toLowerCase()} creation service could not be found. Check the backend configuration or contact an administrator.`
+          : requestError.message,
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleDelete(record) {
+    if (
+      !window.confirm(
+        `Delete ${record.name}? This may also delete related records and cannot be undone.`,
+      )
+    )
+      return;
+    setError("");
+    setMessage("");
+    setBusy(true);
+    try {
+      await config.remove(sessionStorage.getItem("authToken"), record.id);
+      setRecords((items) => items.filter((item) => item.id !== record.id));
+      if (editing?.id === record.id) resetForm();
+      setMessage(`${config.label} deleted successfully.`);
+    } catch (requestError) {
+      setError(
+        requestError instanceof HttpError && requestError.status === 404
+          ? `The requested ${config.label.toLowerCase()} could not be found. Refresh the page and try again.`
+          : requestError.message,
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!user) {
+    return (
+      <div className="mx-auto max-w-3xl text-slate-900">
+        <h1 className="text-xl font-bold sm:text-2xl">{config.plural}</h1>
+        <p
+          className="mt-4 text-sm text-slate-600"
+          role={invalid ? "alert" : undefined}
+        >
+          {invalid
+            ? "Your saved session is invalid. Sign in again."
+            : `Sign in to view ${config.plural.toLowerCase()}.`}
+        </p>
+        <Link
+          to="/login"
+          className="mt-3 inline-block text-sm font-semibold text-indigo-600 hover:text-indigo-800"
+        >
+          Sign in
+        </Link>
+      </div>
+    );
+  }
+
+  if (createOnly && user.role !== "admin") {
+    return (
+      <div className="mx-auto max-w-3xl text-slate-900">
+        <h1 className="text-xl font-bold sm:text-2xl">
+          Create {config.label.toLowerCase()}
+        </h1>
+        <p role="alert" className="mt-4 text-sm text-slate-600">
+          Only admins can create {config.plural.toLowerCase()}.
+        </p>
+        <Link
+          to={config.path}
+          className="mt-3 inline-block text-sm font-semibold text-indigo-600 hover:text-indigo-800"
+        >
+          View {config.plural.toLowerCase()}
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-3xl text-slate-900">
+      <h1 className="text-xl font-bold sm:text-2xl">
+        {createOnly ? `Create ${config.label.toLowerCase()}` : config.plural}
+      </h1>
+      {loading ? (
+        <p className="mt-4 text-sm text-slate-600">
+          Loading {config.plural.toLowerCase()}...
+        </p>
+      ) : loadError ? (
+        loadError instanceof HttpError && loadError.status === 404 ? (
+          <div className="mt-6 ">
+            <NotFoundState
+              isError
+              title={`${config.label} service not found`}
+              description={`The ${config.plural.toLowerCase()} service is unavailable. Check the backend configuration or contact an administrator.`}
+            >
+              {user.role === "admin" && (
+                <Link
+                  to={`${config.path}/new`}
+                  className="text-sm font-semibold text-indigo-600 hover:text-indigo-800"
+                >
+                  Create {config.label.toLowerCase()}
+                </Link>
+              )}
+            </NotFoundState>
+          </div>
+        ) : (
+          <div className="mt-4">
+            <p role="alert" className="text-sm text-red-700">
+              {loadError.message}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setLoading(true);
+                setReload((value) => value + 1);
+              }}
+              className="mt-2 text-sm font-semibold text-indigo-600"
+            >
+              Try again
+            </button>
+          </div>
+        )
+      ) : (
+        <>
+          {error && (
+            <p role="alert" className="mt-4 text-sm text-red-700">
+              {error}
+            </p>
+          )}
+          {message && (
+            <p role="status" className="mt-4 text-sm text-emerald-700">
+              {message}
+            </p>
+          )}
+          {user.role === "admin" && config.separateCreation && !createOnly && records.length > 0 && (
+            <Link
+              to={`${config.path}/new`}
+              className="mt-4 inline-block rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+            >
+              Create {config.label.toLowerCase()}
+            </Link>
+          )}
+          {user.role === "admin" && (!config.separateCreation || createOnly || editing) && (
+            <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6">
+              <h2 className="text-lg font-semibold">
+                {editing ? "Edit" : "Create"} {config.label.toLowerCase()}
+              </h2>
+              <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+                <label className="block text-sm font-medium text-slate-700">
+                  {config.label} name
+                  <input
+                    className={inputClass}
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    maxLength={config.nameMaxLength}
+                    required
+                  />
+                </label>
+                <label className="block text-sm font-medium text-slate-700">
+                  {config.detailLabel}
+                  <input
+                    className={inputClass}
+                    value={detail}
+                    onChange={(event) => setDetail(event.target.value)}
+                    placeholder={config.detailPlaceholder}
+                    maxLength={config.detailMaxLength}
+                    required
+                  />
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="submit"
+                    disabled={busy}
+                    className={`${buttonClass} bg-indigo-600 text-white hover:bg-indigo-700`}
+                  >
+                    {busy
+                      ? "Saving..."
+                      : editing
+                        ? "Save changes"
+                        : `Create ${config.label.toLowerCase()}`}
+                  </button>
+                  {editing && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={resetForm}
+                      className={`${buttonClass} border border-slate-300 text-slate-700 hover:bg-slate-50`}
+                    >
+                      Cancel
+                    </button>
+                  )}
+                </div>
+              </form>
+            </section>
+          )}
+          {createOnly ? (
+            <Link
+              to={config.path}
+              className="mt-4 inline-block text-sm font-semibold text-indigo-600 hover:text-indigo-800"
+            >
+              View {config.plural.toLowerCase()}
+            </Link>
+          ) : records.length === 0 ? (
+            <section className="mt-6">
+              <NotFoundState
+                title={`No ${config.plural.toLowerCase()} found`}
+                description={
+                  user.role === "admin"
+                    ? config.separateCreation
+                      ? `Create a ${config.label.toLowerCase()} to get started.`
+                      : `Create a ${config.label.toLowerCase()} using the form above to get started.`
+                    : `There are no ${config.plural.toLowerCase()} to display yet.`
+                }
+              >
+                {user.role === "admin" && (
+                  <Link
+                    to={`${config.path}/new`}
+                    className="text-sm font-semibold text-indigo-600 hover:text-indigo-800"
+                  >
+                    Create {config.label.toLowerCase()}
+                  </Link>
+                )}
+              </NotFoundState>
+            </section>
+          ) : (
+            <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6">
+              <h2 className="text-lg font-semibold">{config.plural}</h2>
+              <ul className="mt-3 divide-y divide-slate-200">
+                {records.map((record) => (
+                  <li
+                    key={record.id}
+                    className="flex flex-wrap items-center justify-between gap-3 py-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="break-words font-medium">{record.name}</p>
+                      <p className="break-words text-sm text-slate-600">
+                        {config.detailLabel}: {record[config.detailKey]}
+                      </p>
+                    </div>
+                    {user.role === "admin" && (
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => {
+                            setEditing(record);
+                            setName(record.name);
+                            setDetail(record[config.detailKey]);
+                            setError("");
+                            setMessage("");
+                          }}
+                          className={`${buttonClass} border border-slate-300 text-slate-700 hover:bg-slate-50`}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => handleDelete(record)}
+                          className={`${buttonClass} border border-red-200 text-red-700 hover:bg-red-50`}
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

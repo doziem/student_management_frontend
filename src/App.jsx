@@ -4,6 +4,8 @@ import Layout from "./component/Layout.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import Class from "./pages/Class.jsx";
 import Subject from "./pages/Subject.jsx";
+import CreateClasses from "./pages/CreateClasses.jsx";
+import CreateSubjects from "./pages/CreateSubjects.jsx";
 import Result from "./pages/Result.jsx";
 import Profile from "./pages/Profile.jsx";
 import Settings from "./pages/Settings.jsx";
@@ -21,7 +23,9 @@ function App() {
       <Route element={<Layout />}>
         <Route index element={<Dashboard />} />
         <Route path="class" element={<Class />} />
+        <Route path="class/new" element={<CreateClasses />} />
         <Route path="subject" element={<Subject />} />
+        <Route path="subject/new" element={<CreateSubjects />} />
         <Route path="result" element={<Result />} />
         <Route path="profile" element={<Profile />} />
         <Route path="enrollment" element={<Enrollment />} />
