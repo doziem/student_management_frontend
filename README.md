@@ -3,7 +3,7 @@
 ## Authentication
 
 Run the student management backend and `npm run dev`. The development server
-proxies `/auth`, `/classes`, `/subjects` and `/results` to `http://localhost:3000` by
+proxies `/auth`, `/classes`, `/subjects`, `/results` and `/teachers` to `http://localhost:3000` by
 default. Set `VITE_BACKEND_URL` in a local `.env.local` file if the backend
 listens elsewhere, then restart Vite. For production, configure the web server
 to proxy these paths to the backend.
@@ -23,7 +23,9 @@ deployed with this frontend to enforce these restrictions.
 Admins can create, edit and delete classes and subjects on their respective pages.
 Admins can also open the creation pages directly at `/class/new` and
 `/subject/new`. Creation requires the corresponding backend endpoint to be
-available.
+available. Admins can assign a subject and an active teacher to a class at
+`/subject/assign`; assigning an already assigned subject replaces its teacher
+for that class.
 Deleting a class or subject may also delete related records. Role-based
 presentation in the frontend is not an authorization mechanism; protected
 operations must be enforced by the backend.

@@ -6,6 +6,7 @@ const config = {
   plural: "Subjects",
   path: "/subject",
   separateCreation: true,
+  assignmentPath: "/subject/assign",
   detailKey: "code",
   detailLabel: "Subject code",
   nameMaxLength: 100,

@@ -6,6 +6,7 @@ import Class from "./pages/Class.jsx";
 import Subject from "./pages/Subject.jsx";
 import CreateClasses from "./pages/CreateClasses.jsx";
 import CreateSubjects from "./pages/CreateSubjects.jsx";
+import AssignSubject from "./pages/AssignSubject.jsx";
 import Result from "./pages/Result.jsx";
 import Profile from "./pages/Profile.jsx";
 import Settings from "./pages/Settings.jsx";
@@ -26,6 +27,7 @@ function App() {
         <Route path="class/new" element={<CreateClasses />} />
         <Route path="subject" element={<Subject />} />
         <Route path="subject/new" element={<CreateSubjects />} />
+        <Route path="subject/assign" element={<AssignSubject />} />
         <Route path="result" element={<Result />} />
         <Route path="profile" element={<Profile />} />
         <Route path="enrollment" element={<Enrollment />} />

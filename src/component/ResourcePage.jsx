@@ -156,6 +156,14 @@ export default function ResourcePage({ config, createOnly = false }) {
       <h1 className="text-xl font-bold sm:text-2xl">
         {createOnly ? `Create ${config.label.toLowerCase()}` : config.plural}
       </h1>
+      {user.role === "admin" && !createOnly && config.assignmentPath && (
+        <Link
+          to={config.assignmentPath}
+          className="mt-4 inline-block rounded-lg border border-indigo-300 px-4 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-50"
+        >
+          Assign subjects to classes
+        </Link>
+      )}
       {loading ? (
         <p className="mt-4 text-sm text-slate-600">
           Loading {config.plural.toLowerCase()}...
