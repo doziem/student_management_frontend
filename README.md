@@ -3,7 +3,7 @@
 ## Authentication
 
 Run the student management backend and `npm run dev`. The development server
-proxies `/auth`, `/classes` and `/subjects` to `http://localhost:3000` by
+proxies `/auth`, `/classes`, `/subjects` and `/results` to `http://localhost:3000` by
 default. Set `VITE_BACKEND_URL` in a local `.env.local` file if the backend
 listens elsewhere, then restart Vite. For production, configure the web server
 to proxy these paths to the backend.
@@ -15,8 +15,12 @@ dashboard routes remain accessible without signing in; the backend enforces
 authorization on its protected endpoints.
 
 After sign-in, the dashboard displays a student, teacher, or admin view based
-on the role returned by the backend. Signed-in users can view classes and
-subjects; admins can create, edit and delete them on their respective pages.
+on the role returned by the backend. Admins can view all classes, subjects and
+results; students see their enrolled classes, their subjects and their own
+results, including past enrollments. Teachers see their assigned classes and
+subjects, and results for subjects they teach. The backend must be updated and
+deployed with this frontend to enforce these restrictions.
+Admins can create, edit and delete classes and subjects on their respective pages.
 Admins can also open the creation pages directly at `/class/new` and
 `/subject/new`. Creation requires the corresponding backend endpoint to be
 available.
