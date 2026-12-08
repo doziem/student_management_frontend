@@ -1,11 +1,14 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet } from "react-router-dom";
 import {
   FiAward,
   FiBookOpen,
+  FiChevronDown,
+  FiChevronLeft,
+  FiChevronRight,
   FiHome,
-  FiMail,
   FiSettings,
+  FiUser,
   FiUsers,
 } from "react-icons/fi";
 import { parseSession } from "../auth/session.js";
@@ -15,7 +18,7 @@ const navItems = [
   { to: "/class", label: "Class", Icon: FiUsers },
   { to: "/subject", label: "Subject", Icon: FiBookOpen },
   { to: "/result", label: "Result", Icon: FiAward },
-  { to: "/messages", label: "Messages", Icon: FiMail },
+  { to: "/enrollment", label: "Enrollment", Icon: FiUsers },
   { to: "/settings", label: "Settings", Icon: FiSettings },
 ];
 
@@ -26,13 +29,40 @@ const linkClass = ({ isActive }) =>
 
 const Layout = () => {
   const [isExpanded, setIsExpanded] = useState(false);
-  const [session, setSession] = useState(
-    () => parseSession(sessionStorage.getItem("authToken"), sessionStorage.getItem("authUser")),
+  const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
+  const accountMenuRef = useRef(null);
+  const [session, setSession] = useState(() =>
+    parseSession(
+      sessionStorage.getItem("authToken"),
+      sessionStorage.getItem("authUser"),
+    ),
   );
+
+  useEffect(() => {
+    if (!isAccountMenuOpen) return undefined;
+
+    const closeOnOutsideClick = (event) => {
+      if (
+        accountMenuRef.current &&
+        !accountMenuRef.current.contains(event.target)
+      ) {
+        setIsAccountMenuOpen(false);
+      }
+    };
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") setIsAccountMenuOpen(false);
+    };
+
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [isAccountMenuOpen]);
 
   return (
     <div className="flex min-h-screen bg-gray-100">
-      {/* Spacer keeps content beside the icon rail while the sidebar overlays when expanded */}
       <div className="w-16 shrink-0" />
       {isExpanded && (
         <button
@@ -51,12 +81,17 @@ const Layout = () => {
       >
         <button
           type="button"
+          aria-label={isExpanded ? "Collapse navigation menu" : "Expand navigation menu"}
           aria-expanded={isExpanded}
           aria-controls="main-navigation"
-          onClick={() => setIsExpanded(!isExpanded)}
+          onClick={() => setIsExpanded((expanded) => !expanded)}
           className="flex h-16 w-full items-center justify-center bg-gray-900 font-bold uppercase text-white hover:bg-gray-950"
         >
-          Main
+          {isExpanded ? (
+            <FiChevronLeft aria-hidden="true" className="h-6 w-6" />
+          ) : (
+            <FiChevronRight aria-hidden="true" className="h-6 w-6" />
+          )}
         </button>
         <div className="flex flex-col flex-1 overflow-y-auto">
           <nav className="flex-1 px-2 py-4 bg-gray-800">
@@ -80,8 +115,101 @@ const Layout = () => {
 
       {/* Main content */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-gray-200 bg-white px-3 sm:px-4">
-          <div className="flex min-w-0 flex-1 items-center gap-2">
+        <header className="shrink-0 border-b border-gray-200 bg-white px-3 py-3 sm:px-4">
+          <div className="flex items-center gap-2 pb-2">
+            <div aria-hidden="true" className="flex-1" />
+            <nav
+              aria-label="Primary navigation"
+              className="min-w-0 flex-[2] overflow-x-auto"
+            >
+              <div className="flex w-max min-w-full justify-center gap-1">
+                {navItems
+                  .filter(({ to }) => to !== "/settings")
+                  .map(({ to, label, end }) => (
+                    <NavLink
+                      key={to}
+                      to={to}
+                      end={end}
+                      className={({ isActive }) =>
+                        `shrink-0 rounded-md px-3 py-2 text-sm font-medium ${
+                          isActive
+                            ? "bg-indigo-50 text-indigo-700"
+                            : "text-gray-600 hover:bg-gray-100"
+                        }`
+                      }
+                    >
+                      {label}
+                    </NavLink>
+                  ))}
+              </div>
+            </nav>
+            <div className="relative flex flex-1 justify-end" ref={accountMenuRef}>
+              <button
+                type="button"
+                aria-label="Open account menu"
+                aria-haspopup="menu"
+                aria-expanded={isAccountMenuOpen}
+                onClick={() => setIsAccountMenuOpen(!isAccountMenuOpen)}
+                className="inline-flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100"
+              >
+                <FiUser aria-hidden="true" />
+                <FiChevronDown aria-hidden="true" />
+              </button>
+              {isAccountMenuOpen && (
+                <div
+                  role="menu"
+                  aria-label="Account options"
+                  className="absolute right-0 top-full z-40 mt-1 min-w-40 rounded-md border border-gray-200 bg-white p-1 shadow-lg"
+                >
+                  <Link
+                    role="menuitem"
+                    to="/profile"
+                    onClick={() => setIsAccountMenuOpen(false)}
+                    className="block rounded px-3 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                  >
+                    Profile
+                  </Link>
+                  <Link
+                    role="menuitem"
+                    to="/settings"
+                    onClick={() => setIsAccountMenuOpen(false)}
+                    className="block rounded px-3 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                  >
+                    Settings
+                  </Link>
+                  {session.hasToken ? (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        sessionStorage.removeItem("authToken");
+                        sessionStorage.removeItem("authUser");
+                        setSession({
+                          user: null,
+                          hasToken: false,
+                          invalid: false,
+                        });
+                        setIsAccountMenuOpen(false);
+                      }}
+                      className="block w-full rounded px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-100"
+                    >
+                      Sign out
+                    </button>
+                  ) : (
+                    <Link
+                      role="menuitem"
+                      to="/login"
+                      onClick={() => setIsAccountMenuOpen(false)}
+                      className="block rounded px-3 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                    >
+                      Sign in
+                    </Link>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+          <div className="flex items-center">
             <input
               aria-label="Search"
               className="w-full min-w-0 rounded-md border px-3 py-2 sm:px-4"
@@ -89,23 +217,6 @@ const Layout = () => {
               placeholder="Search"
             />
           </div>
-          {session.hasToken ? (
-            <button
-              type="button"
-              onClick={() => {
-                sessionStorage.removeItem("authToken");
-                sessionStorage.removeItem("authUser");
-                setSession({ user: null, hasToken: false, invalid: false });
-              }}
-              className="shrink-0 rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100"
-            >
-              Sign out
-            </button>
-          ) : (
-            <Link to="/login" className="shrink-0 rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100">
-              Sign in
-            </Link>
-          )}
         </header>
         <main className="flex-1 p-4 sm:p-6">
           <Outlet context={session} />
