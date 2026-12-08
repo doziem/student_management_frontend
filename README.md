@@ -3,7 +3,7 @@
 ## Authentication
 
 Run the student management backend and `npm run dev`. The development server
-proxies `/auth`, `/classes`, `/subjects`, `/results` and `/teachers` to `http://localhost:3000` by
+proxies `/auth`, `/classes`, `/subjects`, `/results`, `/teachers` and `/students` to `http://localhost:3000` by
 default. Set `VITE_BACKEND_URL` in a local `.env.local` file if the backend
 listens elsewhere, then restart Vite. For production, configure the web server
 to proxy these paths to the backend.
@@ -27,6 +27,11 @@ available. Admins can assign a subject and an active teacher to a class at
 `/subject/assign` for a selected term; assigning it again replaces its teacher
 only for that class and term. The Subjects page can filter assignments by term.
 Existing assignments are preserved in all three terms by the backend migration.
+Admins can manage student class and individual term-specific subject enrollments
+on the Enrollment page. A student can have one active class per academic year;
+subjects must be assigned to that class and term before enrollment. Students see
+only their own enrolled subjects and results, including historical records.
+Existing subject access is preserved by the enrollment migration.
 Apply backend migrations before deploying the updated backend and frontend.
 Deleting a class or subject may also delete related records. Role-based
 presentation in the frontend is not an authorization mechanism; protected
