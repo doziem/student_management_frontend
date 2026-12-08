@@ -39,6 +39,15 @@ test("loads classes and subjects with authentication", async (t) => {
   );
 });
 
+test("requests subjects for the selected term", async (t) => {
+  const fetchMock = mock.method(globalThis, "fetch", async () =>
+    new Response(JSON.stringify({ subjects: [] })),
+  );
+  t.after(() => fetchMock.mock.restore());
+  assert.deepEqual(await getSubjects("token", undefined, "second"), []);
+  assert.equal(fetchMock.mock.calls[0].arguments[0], "/subjects?term=second");
+});
+
 test("updates a class without removing its form teacher", async (t) => {
   const existing = {
     id: 1,

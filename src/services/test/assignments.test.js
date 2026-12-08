@@ -17,6 +17,7 @@ test("loads teachers and a class's existing subject assignments", async (t) => {
     subject_id: 3,
     subject_name: "Math",
     subject_code: "MTH",
+    term: "first",
     teacher_id: null,
     teacher_first_name: null,
     teacher_last_name: null,
@@ -46,19 +47,19 @@ test("saves a class-subject-teacher assignment and surfaces failures", async (t)
     async () => new Response(null, { status: 204 }),
   );
   t.after(() => fetchMock.mock.restore());
-  await assignSubject("token", 1, 3, 2);
+  await assignSubject("token", 1, 3, 2, "second");
   const [url, options] = fetchMock.mock.calls[0].arguments;
   assert.equal(url, "/classes/1/subjects/3");
   assert.equal(options.method, "PUT");
   assert.equal(options.headers.Authorization, "Bearer token");
-  assert.deepEqual(JSON.parse(options.body), { teacher_id: 2 });
+  assert.deepEqual(JSON.parse(options.body), { teacher_id: 2, term: "second" });
   fetchMock.mock.mockImplementation(
     async () =>
       new Response(JSON.stringify({ message: "Not permitted" }), {
         status: 403,
       }),
   );
-  await assert.rejects(assignSubject("token", 1, 3, 2), /Not permitted/);
+  await assert.rejects(assignSubject("token", 1, 3, 2, "second"), /Not permitted/);
 });
 
 test("rejects malformed teacher and assignment lists", async (t) => {

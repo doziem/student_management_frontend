@@ -7,6 +7,7 @@ const config = {
   path: "/subject",
   separateCreation: true,
   assignmentPath: "/subject/assign",
+  termFilter: true,
   detailKey: "code",
   detailLabel: "Subject code",
   nameMaxLength: 100,

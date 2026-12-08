@@ -4,8 +4,9 @@ const isSubject = (value) =>
   value && Number.isSafeInteger(value.id) && value.id > 0 &&
   typeof value.name === "string" && typeof value.code === "string";
 
-export async function getSubjects(token, signal) {
-  return recordsFrom(await request("/subjects", { token, signal }), "subjects", isSubject);
+export async function getSubjects(token, signal, term) {
+  const path = term ? `/subjects?term=${encodeURIComponent(term)}` : "/subjects";
+  return recordsFrom(await request(path, { token, signal }), "subjects", isSubject);
 }
 
 export async function createSubject(token, name, code) {

@@ -24,8 +24,10 @@ Admins can create, edit and delete classes and subjects on their respective page
 Admins can also open the creation pages directly at `/class/new` and
 `/subject/new`. Creation requires the corresponding backend endpoint to be
 available. Admins can assign a subject and an active teacher to a class at
-`/subject/assign`; assigning an already assigned subject replaces its teacher
-for that class.
+`/subject/assign` for a selected term; assigning it again replaces its teacher
+only for that class and term. The Subjects page can filter assignments by term.
+Existing assignments are preserved in all three terms by the backend migration.
+Apply backend migrations before deploying the updated backend and frontend.
 Deleting a class or subject may also delete related records. Role-based
 presentation in the frontend is not an authorization mechanism; protected
 operations must be enforced by the backend.

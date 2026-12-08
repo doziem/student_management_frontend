@@ -15,6 +15,7 @@ function AssignSubject() {
   const [classId, setClassId] = useState("");
   const [subjectId, setSubjectId] = useState("");
   const [teacherId, setTeacherId] = useState("");
+  const [term, setTerm] = useState("");
   const [assignments, setAssignments] = useState([]);
   const [assignmentsLoading, setAssignmentsLoading] = useState(false);
   const [assignmentError, setAssignmentError] = useState("");
@@ -59,7 +60,7 @@ function AssignSubject() {
     return () => controller.abort();
   }, [classId, user, assignmentReload]);
 
-  const currentAssignment = assignments.find((item) => item.subject_id === Number(subjectId));
+  const currentAssignment = assignments.find((item) => item.subject_id === Number(subjectId) && item.term === term);
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -68,14 +69,14 @@ function AssignSubject() {
     const subject = data.subjects.find((item) => item.id === Number(subjectId));
     const teacher = data.teachers.find((item) => item.id === Number(teacherId));
     const selectedClass = data.classes.find((item) => item.id === Number(classId));
-    if (!selectedClass || !subject || !teacher) {
-      setError("Select a class, subject and teacher.");
+    if (!selectedClass || !subject || !teacher || !["first", "second", "third"].includes(term)) {
+      setError("Select a class, subject, teacher and term.");
       return;
     }
 
     setSaving(true);
     try {
-      await assignSubject(sessionStorage.getItem("authToken"), selectedClass.id, subject.id, teacher.id);
+      await assignSubject(sessionStorage.getItem("authToken"), selectedClass.id, subject.id, teacher.id, term);
       const saved = {
         subject_id: subject.id,
         subject_name: subject.name,
@@ -83,9 +84,10 @@ function AssignSubject() {
         teacher_id: teacher.id,
         teacher_first_name: teacher.first_name,
         teacher_last_name: teacher.last_name,
+        term,
       };
-      setAssignments((items) => [...items.filter((item) => item.subject_id !== subject.id), saved]);
-      setMessage(`${subject.name} was assigned to ${teacher.first_name} ${teacher.last_name} for ${selectedClass.name}.`);
+      setAssignments((items) => [...items.filter((item) => item.subject_id !== subject.id || item.term !== term), saved]);
+      setMessage(`${subject.name} was assigned to ${teacher.first_name} ${teacher.last_name} for ${selectedClass.name} (${term} term).`);
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -121,7 +123,7 @@ function AssignSubject() {
         <p className="mt-4 text-sm text-slate-600">Loading classes, subjects and teachers...</p>
       ) : (
         <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6">
-          <p className="text-sm text-slate-600">Choose a class, a subject and the teacher who will teach it.</p>
+          <p className="text-sm text-slate-600">Choose a class, subject, term and the teacher who will teach it.</p>
           {(!data.classes.length || !data.subjects.length || !data.teachers.length) && (
             <p className="mt-3 text-sm text-slate-600">At least one class, subject and active teacher is required.</p>
           )}
@@ -151,6 +153,15 @@ function AssignSubject() {
               </select>
             </label>
             <label className="block text-sm font-medium text-slate-700">
+              Term
+              <select className={selectClass} value={term} required disabled={saving} onChange={(event) => { setTerm(event.target.value); setMessage(""); }}>
+                <option value="">Select a term</option>
+                <option value="first">First term</option>
+                <option value="second">Second term</option>
+                <option value="third">Third term</option>
+              </select>
+            </label>
+            <label className="block text-sm font-medium text-slate-700">
               Teacher
               <select className={selectClass} value={teacherId} required disabled={saving} onChange={(event) => { setTeacherId(event.target.value); setMessage(""); }}>
                 <option value="">Select a teacher</option>
@@ -159,10 +170,10 @@ function AssignSubject() {
             </label>
             {currentAssignment && (
               <p className="text-sm text-amber-700">
-                This subject is already assigned to {currentAssignment.teacher_id === null
+                This subject is already assigned for {term} term to {currentAssignment.teacher_id === null
                   ? "no teacher"
                   : `${currentAssignment.teacher_first_name} ${currentAssignment.teacher_last_name}`}.
-                Saving will replace the teacher for this class.
+                Saving will replace the teacher for this class and term.
               </p>
             )}
             {assignmentsLoading && <p className="text-sm text-slate-600">Loading current assignments...</p>}
@@ -186,8 +197,8 @@ function AssignSubject() {
               ) : (
                 <ul className="mt-2 space-y-2 text-sm text-slate-700">
                   {assignments.map((item) => (
-                    <li key={item.subject_id}>
-                      {item.subject_name} ({item.subject_code}) - {item.teacher_id === null ? "No teacher" : `${item.teacher_first_name} ${item.teacher_last_name}`}
+                    <li key={`${item.subject_id}-${item.term}`}>
+                      {item.subject_name} ({item.subject_code}) - {item.term} term - {item.teacher_id === null ? "No teacher" : `${item.teacher_first_name} ${item.teacher_last_name}`}
                     </li>
                   ))}
                 </ul>

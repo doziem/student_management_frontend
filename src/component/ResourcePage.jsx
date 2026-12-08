@@ -14,6 +14,7 @@ export default function ResourcePage({ config, createOnly = false }) {
   const [loading, setLoading] = useState(!createOnly);
   const [loadError, setLoadError] = useState(null);
   const [reload, setReload] = useState(0);
+  const [term, setTerm] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -25,7 +26,7 @@ export default function ResourcePage({ config, createOnly = false }) {
     if (!user || createOnly) return undefined;
     const controller = new AbortController();
     config
-      .list(sessionStorage.getItem("authToken"), controller.signal)
+      .list(sessionStorage.getItem("authToken"), controller.signal, term)
       .then((items) => {
         setRecords(items);
         setLoadError(null);
@@ -37,7 +38,7 @@ export default function ResourcePage({ config, createOnly = false }) {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [config, user, reload, createOnly]);
+  }, [config, user, reload, createOnly, term]);
 
   function resetForm() {
     setEditing(null);
@@ -156,6 +157,27 @@ export default function ResourcePage({ config, createOnly = false }) {
       <h1 className="text-xl font-bold sm:text-2xl">
         {createOnly ? `Create ${config.label.toLowerCase()}` : config.plural}
       </h1>
+      {config.termFilter && !createOnly && (
+        <label className="mt-4 block text-sm font-medium text-slate-700">
+          Term
+          <select
+            value={term}
+            onChange={(event) => {
+              setTerm(event.target.value);
+              setLoading(true);
+              setError("");
+              setMessage("");
+              resetForm();
+            }}
+            className={inputClass}
+          >
+            <option value="">All terms</option>
+            <option value="first">First term</option>
+            <option value="second">Second term</option>
+            <option value="third">Third term</option>
+          </select>
+        </label>
+      )}
       {user.role === "admin" && !createOnly && config.assignmentPath && (
         <Link
           to={config.assignmentPath}
@@ -288,7 +310,9 @@ export default function ResourcePage({ config, createOnly = false }) {
               <NotFoundState
                 title={`No ${config.plural.toLowerCase()} found`}
                 description={
-                  user.role === "admin"
+                  term
+                    ? "No subjects are assigned for this term."
+                    : user.role === "admin"
                     ? config.separateCreation
                       ? `Create a ${config.label.toLowerCase()} to get started.`
                       : `Create a ${config.label.toLowerCase()} using the form above to get started.`
@@ -297,10 +321,10 @@ export default function ResourcePage({ config, createOnly = false }) {
               >
                 {user.role === "admin" && (
                   <Link
-                    to={`${config.path}/new`}
+                    to={term && config.assignmentPath ? config.assignmentPath : `${config.path}/new`}
                     className="text-sm font-semibold text-indigo-600 hover:text-indigo-800"
                   >
-                    Create {config.label.toLowerCase()}
+                    {term && config.assignmentPath ? "Assign subjects to classes" : `Create ${config.label.toLowerCase()}`}
                   </Link>
                 )}
               </NotFoundState>
