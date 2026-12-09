@@ -1,14 +1,25 @@
 import { useEffect, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import NotFoundState from "../component/NotFoundState.jsx";
-import { getResults } from "../services/results.js";
+import ResultForm from "../component/ResultForm.jsx";
+import ResultRequestError from "../component/ResultRequestError.jsx";
+import { deleteResult, getResultOptions, getResults, saveResult } from "../services/results.js";
+
+const buttonClass = "rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60";
 
 function Result() {
   const { user, invalid } = useOutletContext();
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(null);
   const [reload, setReload] = useState(0);
+  const [options, setOptions] = useState(null);
+  const [optionsError, setOptionsError] = useState(null);
+  const [optionsReload, setOptionsReload] = useState(0);
+  const [editing, setEditing] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState(null);
+  const [message, setMessage] = useState("");
 
   useEffect(() => {
     if (!user) return undefined;
@@ -16,10 +27,10 @@ function Result() {
     getResults(sessionStorage.getItem("authToken"), controller.signal)
       .then((items) => {
         setResults(items);
-        setError("");
+        setError(null);
       })
       .catch((requestError) => {
-        if (!controller.signal.aborted) setError(requestError.message);
+        if (!controller.signal.aborted) setError(requestError);
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -27,9 +38,63 @@ function Result() {
     return () => controller.abort();
   }, [user, reload]);
 
+  useEffect(() => {
+    if (user?.role !== "teacher") return undefined;
+    const controller = new AbortController();
+    getResultOptions(sessionStorage.getItem("authToken"), controller.signal)
+      .then((items) => { setOptions(items); setOptionsError(null); })
+      .catch((requestError) => { if (!controller.signal.aborted) setOptionsError(requestError); });
+    return () => controller.abort();
+  }, [user, optionsReload]);
+
+  async function handleSave(data) {
+    setBusy(true); setActionError(null); setMessage("");
+    try {
+      const saved = await saveResult(sessionStorage.getItem("authToken"), data, editing?.id);
+      setResults((items) => items.map((item) => item.id === saved.id ? saved : item));
+      setMessage("Result updated successfully.");
+      setEditing(null);
+    } catch (requestError) {
+      setActionError(requestError);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleDelete(result) {
+    if (!window.confirm("Delete this result? This cannot be undone.")) return;
+    setBusy(true); setActionError(null); setMessage("");
+    try {
+      await deleteResult(sessionStorage.getItem("authToken"), result.id);
+      setResults((items) => items.filter((item) => item.id !== result.id));
+      if (editing?.id === result.id) setEditing(null);
+      setMessage("Result deleted successfully.");
+    } catch (requestError) {
+      setActionError(requestError);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="mx-auto max-w-3xl text-slate-900">
       <h1 className="text-xl font-bold sm:text-2xl">Results</h1>
+      {user?.role === "teacher" && (
+        <>
+          {actionError && <div className="mt-4"><ResultRequestError error={actionError} /></div>}
+          {message && <p role="status" className="mt-4 text-sm text-emerald-700">{message}</p>}
+          {optionsError ? (
+            <div className="mt-4"><ResultRequestError error={optionsError} />
+              <button type="button" className="mt-2 block text-sm font-semibold text-indigo-600" onClick={() => { setOptionsError(null); setOptionsReload((value) => value + 1); }}>Retry loading result options</button>
+            </div>
+          ) : options === null ? <p className="mt-4 text-sm text-slate-600">Loading result options...</p> :
+            editing && (
+              <ResultForm key={editing.id} options={options} editing={editing}
+                initialExamType="" showCancel busy={busy} saving={busy} onSave={handleSave}
+                onCancel={() => { setEditing(null); setActionError(null); }} />
+            )}
+        </>
+      )}
       {!user ? (
         <div className="mt-4">
           <p role={invalid ? "alert" : undefined} className="text-sm text-slate-600">
@@ -43,16 +108,30 @@ function Result() {
         <p className="mt-4 text-sm text-slate-600">Loading results...</p>
       ) : error ? (
         <div className="mt-4">
-          <p role="alert" className="text-sm text-red-700">{error}</p>
+          <ResultRequestError error={error} />
           <button type="button" onClick={() => { setLoading(true); setReload((value) => value + 1); }} className="mt-2 text-sm font-semibold text-indigo-600">
             Try again
           </button>
         </div>
       ) : results.length === 0 ? (
         <div className="mt-6">
-          <NotFoundState title="No results found" description="There are no results to display yet." />
+          <NotFoundState title="No results found" description="There are no results to display yet.">
+            {user.role === "teacher" && (
+              <div className="flex flex-wrap justify-center gap-2">
+                <Link to="/result/new" className={buttonClass}>Create result</Link>
+                <Link to="/assignment/new" className={buttonClass}>Create assignment</Link>
+              </div>
+            )}
+          </NotFoundState>
         </div>
       ) : (
+        <>
+        {user.role === "teacher" && (
+          <div className="mt-6 flex flex-wrap gap-2">
+            <Link to="/result/new" className={buttonClass}>Create result</Link>
+            <Link to="/assignment/new" className={buttonClass}>Create assignment</Link>
+          </div>
+        )}
         <ul className="mt-6 space-y-3">
           {results.map((result) => (
             <li key={result.id} className="rounded-xl border border-slate-200 bg-white p-5">
@@ -64,9 +143,21 @@ function Result() {
               <p className="mt-2 text-sm capitalize">{result.term} term - {result.exam_type}</p>
               <p className="text-sm font-semibold">Score: {result.score} / {result.max_score}</p>
               {result.remarks && <p className="text-sm text-slate-600">{result.remarks}</p>}
+              {user.role === "teacher" && (
+                <div className="mt-3 flex gap-2">
+                  <button type="button" disabled={busy || !options} className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold disabled:opacity-60" onClick={() => {
+                    if (!options.some((item) => item.enrollment_id === result.enrollment_id && item.subject_id === result.subject_id && item.term === result.term)) {
+                      setActionError(new Error("This student is no longer enrolled in the subject for this term.")); return;
+                    }
+                    setActionError(null); setMessage(""); setEditing(result);
+                  }}>Edit</button>
+                  <button type="button" disabled={busy} className="rounded-lg border border-red-200 px-3 py-1.5 text-sm font-semibold text-red-700 disabled:opacity-60" onClick={() => handleDelete(result)}>Delete</button>
+                </div>
+              )}
             </li>
           ))}
         </ul>
+        </>
       )}
     </div>
   );

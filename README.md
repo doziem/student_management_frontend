@@ -32,6 +32,14 @@ on the Enrollment page. A student can have one active class per academic year;
 subjects must be assigned to that class and term before enrollment. Students see
 only their own enrolled subjects and results, including historical records.
 Existing subject access is preserved by the enrollment migration.
+Teachers can record, edit and delete results on the Results page only for
+students enrolled in subjects they teach in the selected class and term.
+Teachers can create results at `/result/new` and assignment results at
+`/assignment/new`. Both creation pages are linked from the Results page.
+Students can view their own results, and admins can view all results.
+Open the frontend's `/result` page rather than the backend's `/results` API
+directly. If result requests report an authentication problem, sign in again
+through the frontend; the backend needs the frontend's bearer token.
 Apply backend migrations before deploying the updated backend and frontend.
 Deleting a class or subject may also delete related records. Role-based
 presentation in the frontend is not an authorization mechanism; protected

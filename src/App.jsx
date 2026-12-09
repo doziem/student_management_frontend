@@ -8,6 +8,8 @@ import CreateClasses from "./pages/CreateClasses.jsx";
 import CreateSubjects from "./pages/CreateSubjects.jsx";
 import AssignSubject from "./pages/AssignSubject.jsx";
 import Result from "./pages/Result.jsx";
+import CreateResult from "./pages/CreateResult.jsx";
+import CreateAssignment from "./pages/CreateAssignment.jsx";
 import Profile from "./pages/Profile.jsx";
 import Settings from "./pages/Settings.jsx";
 import Enrollment from "./pages/Enrollment.jsx";
@@ -29,6 +31,8 @@ function App() {
         <Route path="subject/new" element={<CreateSubjects />} />
         <Route path="subject/assign" element={<AssignSubject />} />
         <Route path="result" element={<Result />} />
+        <Route path="result/new" element={<CreateResult />} />
+        <Route path="assignment/new" element={<CreateAssignment />} />
         <Route path="profile" element={<Profile />} />
         <Route path="enrollment" element={<Enrollment />} />
         <Route path="settings" element={<Settings />} />
