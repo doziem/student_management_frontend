@@ -1,3 +1,9 @@
+const backendUrl = (import.meta.env?.VITE_BACKEND_URL || "http://localhost:3000").replace(/\/+$/, "");
+
+export function apiUrl(path) {
+  return `${backendUrl}${path}`;
+}
+
 export class HttpError extends Error {
   constructor(message, status, options) {
     super(message, options);
@@ -9,7 +15,7 @@ export class HttpError extends Error {
 export async function request(path, { token, method = "GET", body, signal }) {
   if (!token) throw new Error("Your session has expired. Sign in again.");
 
-  const response = await fetch(path, {
+  const response = await fetch(apiUrl(path), {
     method,
     headers: {
       Authorization: `Bearer ${token}`,

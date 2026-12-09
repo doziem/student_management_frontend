@@ -1,6 +1,7 @@
 import { strict as assert } from "node:assert";
 import { mock, test } from "node:test";
 import { deleteResult, getResultOptions, getResults, saveResult } from "../results.js";
+import { apiUrl } from "../request.js";
 
 test("loads scoped results with the session token", async (t) => {
   const result = {
@@ -25,7 +26,7 @@ test("loads scoped results with the session token", async (t) => {
   );
   t.after(() => fetchMock.mock.restore());
   assert.deepEqual(await getResults("token"), [result]);
-  assert.equal(fetchMock.mock.calls[0].arguments[0], "/results");
+  assert.equal(fetchMock.mock.calls[0].arguments[0], apiUrl("/results"));
   assert.equal(
     fetchMock.mock.calls[0].arguments[1].headers.Authorization,
     "Bearer token",
@@ -47,14 +48,14 @@ test("loads scoped result options and sends teacher result changes", async (t) =
     new Response(JSON.stringify({ options: [option] })));
   t.after(() => fetchMock.mock.restore());
   assert.deepEqual(await getResultOptions("token"), [option]);
-  assert.equal(fetchMock.mock.calls[0].arguments[0], "/results/options");
+  assert.equal(fetchMock.mock.calls[0].arguments[0], apiUrl("/results/options"));
   fetchMock.mock.mockImplementation(async () => new Response(JSON.stringify({ result }), { status: 201 }));
   const body = { enrollment_id: 1, subject_id: 3, term: "first", exam_type: "exam", score: 80, max_score: 100, remarks: null };
   assert.deepEqual(await saveResult("token", body), result);
   assert.equal(fetchMock.mock.calls[1].arguments[1].method, "POST");
   assert.deepEqual(JSON.parse(fetchMock.mock.calls[1].arguments[1].body), body);
   await saveResult("token", body, 5);
-  assert.equal(fetchMock.mock.calls[2].arguments[0], "/results/5");
+  assert.equal(fetchMock.mock.calls[2].arguments[0], apiUrl("/results/5"));
   assert.equal(fetchMock.mock.calls[2].arguments[1].method, "PUT");
   fetchMock.mock.mockImplementation(async () => new Response(null, { status: 204 }));
   await deleteResult("token", 5);

@@ -5,6 +5,7 @@ import {
   getClassSubjects,
   getTeachers,
 } from "../assignments.js";
+import { apiUrl } from "../request.js";
 
 test("loads teachers and a class's existing subject assignments", async (t) => {
   const teacher = {
@@ -28,7 +29,7 @@ test("loads teachers and a class's existing subject assignments", async (t) => {
     async (url) =>
       new Response(
         JSON.stringify(
-          url === "/teachers"
+          url === apiUrl("/teachers")
             ? { teachers: [teacher] }
             : { assignments: [assignment] },
         ),
@@ -37,7 +38,7 @@ test("loads teachers and a class's existing subject assignments", async (t) => {
   t.after(() => fetchMock.mock.restore());
   assert.deepEqual(await getTeachers("token"), [teacher]);
   assert.deepEqual(await getClassSubjects("token", 1), [assignment]);
-  assert.equal(fetchMock.mock.calls[1].arguments[0], "/classes/1/subjects");
+  assert.equal(fetchMock.mock.calls[1].arguments[0], apiUrl("/classes/1/subjects"));
 });
 
 test("saves a class-subject-teacher assignment and surfaces failures", async (t) => {
@@ -49,7 +50,7 @@ test("saves a class-subject-teacher assignment and surfaces failures", async (t)
   t.after(() => fetchMock.mock.restore());
   await assignSubject("token", 1, 3, 2, "second");
   const [url, options] = fetchMock.mock.calls[0].arguments;
-  assert.equal(url, "/classes/1/subjects/3");
+  assert.equal(url, apiUrl("/classes/1/subjects/3"));
   assert.equal(options.method, "PUT");
   assert.equal(options.headers.Authorization, "Bearer token");
   assert.deepEqual(JSON.parse(options.body), { teacher_id: 2, term: "second" });

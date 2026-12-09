@@ -7,7 +7,7 @@ import {
   getSubjects,
   updateSubject,
 } from "../subjects.js";
-import { HttpError } from "../request.js";
+import { apiUrl, HttpError } from "../request.js";
 
 test("loads classes and subjects with authentication", async (t) => {
   const classRecord = {
@@ -23,7 +23,7 @@ test("loads classes and subjects with authentication", async (t) => {
     async (url) =>
       new Response(
         JSON.stringify(
-          url === "/classes"
+          url === apiUrl("/classes")
             ? { classes: [classRecord] }
             : { subjects: [subject] },
         ),
@@ -45,7 +45,7 @@ test("requests subjects for the selected term", async (t) => {
   );
   t.after(() => fetchMock.mock.restore());
   assert.deepEqual(await getSubjects("token", undefined, "second"), []);
-  assert.equal(fetchMock.mock.calls[0].arguments[0], "/subjects?term=second");
+  assert.equal(fetchMock.mock.calls[0].arguments[0], apiUrl("/subjects?term=second"));
 });
 
 test("updates a class without removing its form teacher", async (t) => {
@@ -68,7 +68,7 @@ test("updates a class without removing its form teacher", async (t) => {
     updated,
   );
   const [url, options] = fetchMock.mock.calls[0].arguments;
-  assert.equal(url, "/classes/1");
+  assert.equal(url, apiUrl("/classes/1"));
   assert.equal(options.method, "PUT");
   assert.deepEqual(JSON.parse(options.body), {
     name: "JSS 1B",
@@ -98,10 +98,10 @@ test("creates, updates and deletes subjects using the backend contract", async (
     args[1].method,
   ]);
   assert.deepEqual(calls, [
-    ["/subjects", "POST"],
-    ["/subjects/2", "PUT"],
-    ["/subjects/2", "DELETE"],
-    ["/classes/1", "DELETE"],
+    [apiUrl("/subjects"), "POST"],
+    [apiUrl("/subjects/2"), "PUT"],
+    [apiUrl("/subjects/2"), "DELETE"],
+    [apiUrl("/classes/1"), "DELETE"],
   ]);
   assert.deepEqual(JSON.parse(fetchMock.mock.calls[1].arguments[1].body), {
     name: "Math",

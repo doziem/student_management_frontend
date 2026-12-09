@@ -2,11 +2,14 @@
 
 ## Authentication
 
-Run the student management backend and `npm run dev`. The development server
-proxies `/auth`, `/classes`, `/subjects`, `/results`, `/teachers` and `/students` to `http://localhost:3000` by
-default. Set `VITE_BACKEND_URL` in a local `.env.local` file if the backend
-listens elsewhere, then restart Vite. For production, configure the web server
-to proxy these paths to the backend.
+Run `npm run dev`. Authentication and API requests use `http://localhost:3000`
+by default. Set `VITE_BACKEND_URL` in an ignored `.env.local` file or in the
+deployment environment to use another backend, then restart Vite or rebuild the
+app. Set it in the deployment environment when deploying the frontend.
+Vite embeds this value in the client bundle, so it is visible to browser users
+and must not contain secrets. The backend must allow the frontend's origin via
+CORS, including preflight requests and the `Authorization` and `Content-Type`
+headers.
 
 Students and teachers can register at `/register` and sign in at `/login`.
 Registration does not sign the user in automatically. The login token and user

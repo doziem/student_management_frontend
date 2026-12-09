@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { FiBookOpen } from "react-icons/fi";
 import { isSupportedUser } from "../auth/session.js";
+import { apiUrl } from "../services/request.js";
 
 const inputClass =
   "mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100";
@@ -41,7 +42,7 @@ export default function Auth({ mode }) {
     setError("");
     setSubmitting(true);
     try {
-      const response = await fetch(`/auth/${mode}`, {
+      const response = await fetch(apiUrl(`/auth/${mode}`), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
