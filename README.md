@@ -3,7 +3,7 @@
 ## Authentication
 
 Run `npm run dev`. Authentication and API requests use `http://localhost:3000`
-by default. Set `VITE_BACKEND_URL` in an ignored `.env.local` file or in the
+by default. Set `BACKEND_URL` in an ignored `.env.local` file or in the
 deployment environment to use another backend, then restart Vite or rebuild the
 app. Set it in the deployment environment when deploying the frontend.
 Vite embeds this value in the client bundle, so it is visible to browser users

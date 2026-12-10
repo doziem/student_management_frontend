@@ -1,4 +1,6 @@
-const backendUrl = (import.meta.env?.VITE_BACKEND_URL || "http://localhost:3000").replace(/\/+$/, "");
+const backendUrl = (
+  import.meta.env?.BACKEND_URL || "http://localhost:3000"
+).replace(/\/+$/, "");
 
 export function apiUrl(path) {
   return `${backendUrl}${path}`;
@@ -33,19 +35,29 @@ export async function request(path, { token, method = "GET", body, signal }) {
   } catch (error) {
     if (!(error instanceof SyntaxError)) throw error;
     if (!response.ok) {
-      throw new HttpError(`Request failed (HTTP ${response.status}).`, response.status, { cause: error });
+      throw new HttpError(
+        `Request failed (HTTP ${response.status}).`,
+        response.status,
+        { cause: error },
+      );
     }
-    throw new Error("The server returned an invalid response.", { cause: error });
+    throw new Error("The server returned an invalid response.", {
+      cause: error,
+    });
   }
   if (!response.ok) {
-    throw new HttpError(result?.message || `Request failed (HTTP ${response.status}).`, response.status);
+    throw new HttpError(
+      result?.message || `Request failed (HTTP ${response.status}).`,
+      response.status,
+    );
   }
   return result;
 }
 
 export function recordFrom(result, key, isValid) {
   const record = result?.[key];
-  if (!isValid(record)) throw new Error(`The server returned an invalid ${key}.`);
+  if (!isValid(record))
+    throw new Error(`The server returned an invalid ${key}.`);
   return record;
 }
 
