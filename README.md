@@ -10,6 +10,8 @@ Vite embeds this value in the client bundle, so it is visible to browser users
 and must not contain secrets. The backend must allow the frontend's origin via
 CORS, including preflight requests and the `Authorization` and `Content-Type`
 headers.
+Vercel deployments use the root `vercel.json` rewrite so React Router routes
+such as `/subject` load correctly when opened directly or refreshed.
 
 Students and teachers can register at `/register` and sign in at `/login`.
 Registration does not sign the user in automatically. The login token and user
