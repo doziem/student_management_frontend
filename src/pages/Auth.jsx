@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { FiBookOpen } from "react-icons/fi";
+import { toast } from "react-toastify";
 import { isSupportedUser } from "../auth/session.js";
 import { apiUrl } from "../services/request.js";
 
@@ -22,7 +23,6 @@ export default function Auth({ mode }) {
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
-  const location = useLocation();
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -35,7 +35,9 @@ export default function Auth({ mode }) {
     }
 
     if (Array.from(form.elements).some((field) => field.required && !body[field.name])) {
-      setError("Please fill in all required fields.");
+      const message = "Please fill in all required fields.";
+      setError(message);
+      toast.error(message);
       return;
     }
 
@@ -52,20 +54,21 @@ export default function Auth({ mode }) {
         throw new Error(result.message || "Unable to complete your request.");
       }
       if (isRegister) {
-        navigate("/login", {
-          replace: true,
-          state: { message: "Account created. Sign in with your email and password." },
-        });
+        toast.success("Account created. Sign in with your email and password.");
+        navigate("/login", { replace: true });
       } else {
         if (typeof result.token !== "string" || !result.token || !isSupportedUser(result.user)) {
           throw new Error("The server returned an invalid sign-in response.");
         }
         sessionStorage.setItem("authToken", result.token);
         sessionStorage.setItem("authUser", JSON.stringify(result.user));
+        toast.success("Signed in successfully.");
         navigate("/", { replace: true });
       }
     } catch (requestError) {
-      setError(requestError.message || "Unable to connect to the server.");
+      const message = requestError.message || "Unable to connect to the server.";
+      setError(message);
+      toast.error(message);
     } finally {
       setSubmitting(false);
     }
@@ -86,11 +89,6 @@ export default function Auth({ mode }) {
             {isRegister ? "Enter your details to join your school community." : "Sign in to your student management account."}
           </p>
 
-          {!isRegister && location.state?.message && (
-            <p role="status" className="mt-6 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">
-              {location.state.message}
-            </p>
-          )}
           {error && <p role="alert" className="mt-6 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">

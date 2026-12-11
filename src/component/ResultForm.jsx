@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { toast } from "react-toastify";
 
 const fieldClass = "mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100";
 const buttonClass = "rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60";
@@ -31,7 +32,9 @@ export default function ResultForm({ options, editing, initialExamType, showCanc
         score.trim() === "" || maxScore.trim() === "" || !Number.isFinite(numericScore) ||
         !Number.isFinite(numericMax) || numericScore < 0 || numericMax <= 0 ||
         numericScore > numericMax || numericMax > 999.99) {
-      setValidationError("Select an assigned student and enter a valid score no greater than the maximum.");
+      const message = "Select an assigned student and enter a valid score no greater than the maximum.";
+      setValidationError(message);
+      toast.error(message);
       return;
     }
     setValidationError("");

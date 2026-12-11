@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
+import { toast } from "react-toastify";
 import { HttpError } from "../services/request.js";
 import NotFoundState from "./NotFoundState.jsx";
 
@@ -7,6 +8,11 @@ const inputClass =
   "mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100";
 const buttonClass =
   "rounded-lg px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60";
+const terms = [
+  { value: "first", label: "First term" },
+  { value: "second", label: "Second term" },
+  { value: "third", label: "Third term" },
+];
 
 export default function ResourcePage({ config, createOnly = false }) {
   const { user, invalid } = useOutletContext();
@@ -14,9 +20,9 @@ export default function ResourcePage({ config, createOnly = false }) {
   const [loading, setLoading] = useState(!createOnly);
   const [loadError, setLoadError] = useState(null);
   const [reload, setReload] = useState(0);
-  const [term, setTerm] = useState("");
+  const [filterTerm, setFilterTerm] = useState("");
+  const [formTerm, setFormTerm] = useState("");
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(null);
   const [name, setName] = useState("");
@@ -26,24 +32,28 @@ export default function ResourcePage({ config, createOnly = false }) {
     if (!user || createOnly) return undefined;
     const controller = new AbortController();
     config
-      .list(sessionStorage.getItem("authToken"), controller.signal, term)
+      .list(sessionStorage.getItem("authToken"), controller.signal, filterTerm)
       .then((items) => {
         setRecords(items);
         setLoadError(null);
       })
       .catch((requestError) => {
-        if (!controller.signal.aborted) setLoadError(requestError);
+        if (!controller.signal.aborted) {
+          setLoadError(requestError);
+          toast.error(requestError.message);
+        }
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [config, user, reload, createOnly, term]);
+  }, [config, user, reload, createOnly, filterTerm]);
 
   function resetForm() {
     setEditing(null);
     setName("");
     setDetail("");
+    setFormTerm("");
   }
 
   async function handleSubmit(event) {
@@ -51,9 +61,12 @@ export default function ResourcePage({ config, createOnly = false }) {
     const trimmedName = name.trim();
     const trimmedDetail = detail.trim();
     setError("");
-    setMessage("");
-    if (!trimmedName || !trimmedDetail) {
-      setError(`Enter a name and ${config.detailLabel.toLowerCase()}.`);
+    if (!trimmedName || !trimmedDetail || (config.termField && !formTerm)) {
+      const message = config.termField && !formTerm
+        ? "Select a term."
+        : `Enter a name and ${config.detailLabel.toLowerCase()}.`;
+      setError(message);
+      toast.error(message);
       return;
     }
 
@@ -61,25 +74,27 @@ export default function ResourcePage({ config, createOnly = false }) {
     try {
       const token = sessionStorage.getItem("authToken");
       const saved = editing
-        ? await config.update(token, editing, trimmedName, trimmedDetail)
-        : await config.create(token, trimmedName, trimmedDetail);
+        ? config.termField
+          ? await config.update(token, editing, trimmedName, trimmedDetail, formTerm)
+          : await config.update(token, editing, trimmedName, trimmedDetail)
+        : config.termField
+          ? await config.create(token, trimmedName, trimmedDetail, formTerm)
+          : await config.create(token, trimmedName, trimmedDetail);
       setRecords((items) =>
         editing
           ? items.map((item) => (item.id === editing.id ? saved : item))
           : [...items, saved],
       );
-      setMessage(
-        `${config.label} ${editing ? "updated" : "created"} successfully.`,
-      );
+      toast.success(`${config.label} ${editing ? "updated" : "created"} successfully.`);
       resetForm();
     } catch (requestError) {
-      setError(
-        requestError instanceof HttpError && requestError.status === 404
+      const message = requestError instanceof HttpError && requestError.status === 404
           ? editing
             ? `The requested ${config.label.toLowerCase()} could not be found. Refresh the page and try again.`
             : `The ${config.label.toLowerCase()} creation service could not be found. Check the backend configuration or contact an administrator.`
-          : requestError.message,
-      );
+          : requestError.message;
+      setError(message);
+      toast.error(message);
     } finally {
       setBusy(false);
     }
@@ -93,19 +108,18 @@ export default function ResourcePage({ config, createOnly = false }) {
     )
       return;
     setError("");
-    setMessage("");
     setBusy(true);
     try {
       await config.remove(sessionStorage.getItem("authToken"), record.id);
       setRecords((items) => items.filter((item) => item.id !== record.id));
       if (editing?.id === record.id) resetForm();
-      setMessage(`${config.label} deleted successfully.`);
+      toast.success(`${config.label} deleted successfully.`);
     } catch (requestError) {
-      setError(
-        requestError instanceof HttpError && requestError.status === 404
+      const message = requestError instanceof HttpError && requestError.status === 404
           ? `The requested ${config.label.toLowerCase()} could not be found. Refresh the page and try again.`
-          : requestError.message,
-      );
+          : requestError.message;
+      setError(message);
+      toast.error(message);
     } finally {
       setBusy(false);
     }
@@ -161,20 +175,19 @@ export default function ResourcePage({ config, createOnly = false }) {
         <label className="mt-4 block text-sm font-medium text-slate-700">
           Term
           <select
-            value={term}
+            value={filterTerm}
             onChange={(event) => {
-              setTerm(event.target.value);
+              setFilterTerm(event.target.value);
               setLoading(true);
               setError("");
-              setMessage("");
               resetForm();
             }}
             className={inputClass}
           >
             <option value="">All terms</option>
-            <option value="first">First term</option>
-            <option value="second">Second term</option>
-            <option value="third">Third term</option>
+            {terms.map(({ value, label }) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
           </select>
         </label>
       )}
@@ -232,11 +245,6 @@ export default function ResourcePage({ config, createOnly = false }) {
               {error}
             </p>
           )}
-          {message && (
-            <p role="status" className="mt-4 text-sm text-emerald-700">
-              {message}
-            </p>
-          )}
           {user.role === "admin" && config.separateCreation && !createOnly && records.length > 0 && (
             <Link
               to={`${config.path}/new`}
@@ -261,6 +269,23 @@ export default function ResourcePage({ config, createOnly = false }) {
                     required
                   />
                 </label>
+                {config.termField && (
+                  <label className="block text-sm font-medium text-slate-700">
+                    Term
+                    <select
+                      className={inputClass}
+                      value={formTerm}
+                      onChange={(event) => setFormTerm(event.target.value)}
+                      required
+                      disabled={busy}
+                    >
+                      <option value="">Select a term</option>
+                      {terms.map(({ value, label }) => (
+                        <option key={value} value={value}>{label}</option>
+                      ))}
+                    </select>
+                  </label>
+                )}
                 <label className="block text-sm font-medium text-slate-700">
                   {config.detailLabel}
                   <input
@@ -310,7 +335,7 @@ export default function ResourcePage({ config, createOnly = false }) {
               <NotFoundState
                 title={`No ${config.plural.toLowerCase()} found`}
                 description={
-                  term
+                  filterTerm
                     ? "No subjects are assigned for this term."
                     : user.role === "admin"
                     ? config.separateCreation
@@ -321,10 +346,10 @@ export default function ResourcePage({ config, createOnly = false }) {
               >
                 {user.role === "admin" && (
                   <Link
-                    to={term && config.assignmentPath ? config.assignmentPath : `${config.path}/new`}
+                    to={filterTerm && config.assignmentPath ? config.assignmentPath : `${config.path}/new`}
                     className="text-sm font-semibold text-indigo-600 hover:text-indigo-800"
                   >
-                    {term && config.assignmentPath ? "Assign subjects to classes" : `Create ${config.label.toLowerCase()}`}
+                    {filterTerm && config.assignmentPath ? "Assign subjects to classes" : `Create ${config.label.toLowerCase()}`}
                   </Link>
                 )}
               </NotFoundState>
@@ -340,6 +365,11 @@ export default function ResourcePage({ config, createOnly = false }) {
                   >
                     <div className="min-w-0">
                       <p className="break-words font-medium">{record.name}</p>
+                      {config.termField && record.term && (
+                        <p className="text-sm capitalize text-slate-600">
+                          Term: {terms.find(({ value }) => value === record.term)?.label || record.term}
+                        </p>
+                      )}
                       <p className="break-words text-sm text-slate-600">
                         {config.detailLabel}: {record[config.detailKey]}
                       </p>
@@ -353,8 +383,8 @@ export default function ResourcePage({ config, createOnly = false }) {
                             setEditing(record);
                             setName(record.name);
                             setDetail(record[config.detailKey]);
+                            setFormTerm(record.term || "");
                             setError("");
-                            setMessage("");
                           }}
                           className={`${buttonClass} border border-slate-300 text-slate-700 hover:bg-slate-50`}
                         >

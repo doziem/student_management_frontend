@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useOutletContext } from "react-router-dom";
+import { toast } from "react-toastify";
 import { getResultOptions, saveResult } from "../services/results.js";
 import ResultForm from "./ResultForm.jsx";
 import ResultRequestError from "./ResultRequestError.jsx";
@@ -13,7 +14,6 @@ export default function ResultCreatePage({ assignment = false }) {
   const [reload, setReload] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
-  const [message, setMessage] = useState("");
   const [formVersion, setFormVersion] = useState(0);
 
   useEffect(() => {
@@ -21,18 +21,24 @@ export default function ResultCreatePage({ assignment = false }) {
     const controller = new AbortController();
     getResultOptions(sessionStorage.getItem("authToken"), controller.signal)
       .then((items) => { setOptions(items); setOptionsError(null); })
-      .catch((requestError) => { if (!controller.signal.aborted) setOptionsError(requestError); });
+      .catch((requestError) => {
+        if (!controller.signal.aborted) {
+          setOptionsError(requestError);
+          toast.error(requestError.message);
+        }
+      });
     return () => controller.abort();
   }, [user, reload]);
 
   async function handleSave(data) {
-    setBusy(true); setError(null); setMessage("");
+    setBusy(true); setError(null);
     try {
       await saveResult(sessionStorage.getItem("authToken"), data);
-      setMessage("Result recorded successfully.");
+      toast.success("Result recorded successfully.");
       setFormVersion((value) => value + 1);
     } catch (requestError) {
       setError(requestError);
+      toast.error(requestError.message);
     } finally {
       setBusy(false);
     }
@@ -53,7 +59,6 @@ export default function ResultCreatePage({ assignment = false }) {
       ) : (
         <>
           {error && <div className="mt-4"><ResultRequestError error={error} /></div>}
-          {message && <p role="status" className="mt-4 text-sm text-emerald-700">{message}</p>}
           {optionsError ? (
             <div className="mt-4"><ResultRequestError error={optionsError} />
               <button type="button" className="mt-2 block text-sm font-semibold text-indigo-600" onClick={() => { setOptionsError(null); setReload((value) => value + 1); }}>Retry loading result options</button>

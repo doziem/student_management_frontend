@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
+import { toast } from "react-toastify";
 import { assignSubject, getClassSubjects, getTeachers } from "../services/assignments.js";
 import { getClasses } from "../services/classes.js";
 import { getSubjects } from "../services/subjects.js";
@@ -22,7 +23,6 @@ function AssignSubject() {
   const [assignmentReload, setAssignmentReload] = useState(0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
 
   useEffect(() => {
     if (user?.role !== "admin") return undefined;
@@ -38,7 +38,10 @@ function AssignSubject() {
         setLoadError("");
       })
       .catch((requestError) => {
-        if (!controller.signal.aborted) setLoadError(requestError.message);
+        if (!controller.signal.aborted) {
+          setLoadError(requestError.message);
+          toast.error(requestError.message);
+        }
       });
     return () => controller.abort();
   }, [user, reload]);
@@ -52,7 +55,10 @@ function AssignSubject() {
         setAssignmentError("");
       })
       .catch((requestError) => {
-        if (!controller.signal.aborted) setAssignmentError(requestError.message);
+        if (!controller.signal.aborted) {
+          setAssignmentError(requestError.message);
+          toast.error(requestError.message);
+        }
       })
       .finally(() => {
         if (!controller.signal.aborted) setAssignmentsLoading(false);
@@ -65,12 +71,13 @@ function AssignSubject() {
   async function handleSubmit(event) {
     event.preventDefault();
     setError("");
-    setMessage("");
     const subject = data.subjects.find((item) => item.id === Number(subjectId));
     const teacher = data.teachers.find((item) => item.id === Number(teacherId));
     const selectedClass = data.classes.find((item) => item.id === Number(classId));
     if (!selectedClass || !subject || !teacher || !["first", "second", "third"].includes(term)) {
-      setError("Select a class, subject, teacher and term.");
+      const message = "Select a class, subject, teacher and term.";
+      setError(message);
+      toast.error(message);
       return;
     }
 
@@ -87,9 +94,10 @@ function AssignSubject() {
         term,
       };
       setAssignments((items) => [...items.filter((item) => item.subject_id !== subject.id || item.term !== term), saved]);
-      setMessage(`${subject.name} was assigned to ${teacher.first_name} ${teacher.last_name} for ${selectedClass.name} (${term} term).`);
+      toast.success(`${subject.name} was assigned to ${teacher.first_name} ${teacher.last_name} for ${selectedClass.name} (${term} term).`);
     } catch (requestError) {
       setError(requestError.message);
+      toast.error(requestError.message);
     } finally {
       setSaving(false);
     }
@@ -128,7 +136,6 @@ function AssignSubject() {
             <p className="mt-3 text-sm text-slate-600">At least one class, subject and active teacher is required.</p>
           )}
           {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
-          {message && <p role="status" className="mt-4 text-sm text-emerald-700">{message}</p>}
           <form onSubmit={handleSubmit} className="mt-5 space-y-4">
             <label className="block text-sm font-medium text-slate-700">
               Class
@@ -138,7 +145,6 @@ function AssignSubject() {
                 setAssignments([]);
                 setAssignmentsLoading(Boolean(value));
                 setAssignmentError("");
-                setMessage("");
                 setError("");
               }}>
                 <option value="">Select a class</option>
@@ -147,14 +153,14 @@ function AssignSubject() {
             </label>
             <label className="block text-sm font-medium text-slate-700">
               Subject
-              <select className={selectClass} value={subjectId} required disabled={saving} onChange={(event) => { setSubjectId(event.target.value); setMessage(""); }}>
+              <select className={selectClass} value={subjectId} required disabled={saving} onChange={(event) => setSubjectId(event.target.value)}>
                 <option value="">Select a subject</option>
                 {data.subjects.map((item) => <option key={item.id} value={item.id}>{item.name} ({item.code})</option>)}
               </select>
             </label>
             <label className="block text-sm font-medium text-slate-700">
               Term
-              <select className={selectClass} value={term} required disabled={saving} onChange={(event) => { setTerm(event.target.value); setMessage(""); }}>
+              <select className={selectClass} value={term} required disabled={saving} onChange={(event) => setTerm(event.target.value)}>
                 <option value="">Select a term</option>
                 <option value="first">First term</option>
                 <option value="second">Second term</option>
@@ -163,7 +169,7 @@ function AssignSubject() {
             </label>
             <label className="block text-sm font-medium text-slate-700">
               Teacher
-              <select className={selectClass} value={teacherId} required disabled={saving} onChange={(event) => { setTeacherId(event.target.value); setMessage(""); }}>
+              <select className={selectClass} value={teacherId} required disabled={saving} onChange={(event) => setTeacherId(event.target.value)}>
                 <option value="">Select a teacher</option>
                 {data.teachers.map((item) => <option key={item.id} value={item.id}>{item.first_name} {item.last_name} ({item.staff_no})</option>)}
               </select>

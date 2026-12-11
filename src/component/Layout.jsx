@@ -11,6 +11,7 @@ import {
   FiUser,
   FiUsers,
 } from "react-icons/fi";
+import { toast } from "react-toastify";
 import { parseSession } from "../auth/session.js";
 
 const navItems = [
@@ -190,6 +191,7 @@ const Layout = () => {
                           invalid: false,
                         });
                         setIsAccountMenuOpen(false);
+                        toast.success("Signed out successfully.");
                       }}
                       className="block w-full rounded px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-100"
                     >

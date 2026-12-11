@@ -1,5 +1,6 @@
 import "./App.css";
 import { Route, Routes } from "react-router-dom";
+import { ToastContainer } from "react-toastify";
 import Layout from "./component/Layout.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import Class from "./pages/Class.jsx";
@@ -17,27 +18,30 @@ import Auth from "./pages/Auth.jsx";
 
 function App() {
   return (
-    <Routes>
-      <Route path="login" element={<Auth key="login" mode="login" />} />
-      <Route
-        path="register"
-        element={<Auth key="register" mode="register" />}
-      />
-      <Route element={<Layout />}>
-        <Route index element={<Dashboard />} />
-        <Route path="class" element={<Class />} />
-        <Route path="class/new" element={<CreateClasses />} />
-        <Route path="subject" element={<Subject />} />
-        <Route path="subject/new" element={<CreateSubjects />} />
-        <Route path="subject/assign" element={<AssignSubject />} />
-        <Route path="result" element={<Result />} />
-        <Route path="result/new" element={<CreateResult />} />
-        <Route path="assignment/new" element={<CreateAssignment />} />
-        <Route path="profile" element={<Profile />} />
-        <Route path="enrollment" element={<Enrollment />} />
-        <Route path="settings" element={<Settings />} />
-      </Route>
-    </Routes>
+    <>
+      <Routes>
+        <Route path="login" element={<Auth key="login" mode="login" />} />
+        <Route
+          path="register"
+          element={<Auth key="register" mode="register" />}
+        />
+        <Route element={<Layout />}>
+          <Route index element={<Dashboard />} />
+          <Route path="class" element={<Class />} />
+          <Route path="class/new" element={<CreateClasses />} />
+          <Route path="subject" element={<Subject />} />
+          <Route path="subject/new" element={<CreateSubjects />} />
+          <Route path="subject/assign" element={<AssignSubject />} />
+          <Route path="result" element={<Result />} />
+          <Route path="result/new" element={<CreateResult />} />
+          <Route path="assignment/new" element={<CreateAssignment />} />
+          <Route path="profile" element={<Profile />} />
+          <Route path="enrollment" element={<Enrollment />} />
+          <Route path="settings" element={<Settings />} />
+        </Route>
+      </Routes>
+      <ToastContainer position="top-right" autoClose={4000} newestOnTop />
+    </>
   );
 }
 

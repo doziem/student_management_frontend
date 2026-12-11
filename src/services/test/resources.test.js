@@ -16,7 +16,7 @@ test("loads classes and subjects with authentication", async (t) => {
     academic_year: "2026/2027",
     form_teacher_id: 7,
   };
-  const subject = { id: 2, name: "Math", code: "MTH" };
+  const subject = { id: 2, name: "Math", code: "MTH", term: "first" };
   const fetchMock = mock.method(
     globalThis,
     "fetch",
@@ -78,7 +78,7 @@ test("updates a class without removing its form teacher", async (t) => {
 });
 
 test("creates, updates and deletes subjects using the backend contract", async (t) => {
-  const subject = { id: 2, name: "Math", code: "MTH" };
+  const subject = { id: 2, name: "Math", code: "MTH", term: "first" };
   const fetchMock = mock.method(globalThis, "fetch", async (_url, options) =>
     options.method === "DELETE"
       ? new Response(null, { status: 204 })
@@ -86,9 +86,9 @@ test("creates, updates and deletes subjects using the backend contract", async (
   );
   t.after(() => fetchMock.mock.restore());
 
-  assert.deepEqual(await createSubject("token", "Math", "MTH"), subject);
+  assert.deepEqual(await createSubject("token", "Math", "MTH", "first"), subject);
   assert.deepEqual(
-    await updateSubject("token", subject, "Math", "MTH"),
+    await updateSubject("token", subject, "Math", "MTH", "first"),
     subject,
   );
   await deleteSubject("token", 2);
@@ -106,7 +106,41 @@ test("creates, updates and deletes subjects using the backend contract", async (
   assert.deepEqual(JSON.parse(fetchMock.mock.calls[1].arguments[1].body), {
     name: "Math",
     code: "MTH",
+    term: "first",
   });
+  assert.deepEqual(JSON.parse(fetchMock.mock.calls[0].arguments[1].body), {
+    name: "Math",
+    code: "MTH",
+    term: "first",
+  });
+});
+
+test("rejects subject responses that do not persist the selected term", async (t) => {
+  const fetchMock = mock.method(
+    globalThis,
+    "fetch",
+    async () =>
+      new Response(
+        JSON.stringify({ subject: { id: 2, name: "Math", code: "MTH" } }),
+      ),
+  );
+  t.after(() => fetchMock.mock.restore());
+
+  await assert.rejects(
+    createSubject("token", "Math", "MTH", "first"),
+    /did not save the selected subject term/,
+  );
+});
+
+test("rejects invalid subject terms before making a request", async (t) => {
+  const fetchMock = mock.method(globalThis, "fetch");
+  t.after(() => fetchMock.mock.restore());
+
+  await assert.rejects(
+    createSubject("token", "Math", "MTH", "summer"),
+    /Select a valid subject term/,
+  );
+  assert.equal(fetchMock.mock.callCount(), 0);
 });
 
 test("rejects malformed lists and failed deletes", async (t) => {

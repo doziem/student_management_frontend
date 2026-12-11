@@ -16,6 +16,7 @@ Registration does not sign the user in automatically. The login token and user
 are kept in session storage until sign-out or the browser tab is closed. Existing
 dashboard routes remain accessible without signing in; the backend enforces
 authorization on its protected endpoints.
+Authentication, management actions and API failures show toast notifications.
 
 After sign-in, the dashboard displays a student, teacher, or admin view based
 on the role returned by the backend. Admins can view all classes, subjects and
@@ -24,6 +25,7 @@ results, including past enrollments. Teachers see their assigned classes and
 subjects, and results for subjects they teach. The backend must be updated and
 deployed with this frontend to enforce these restrictions.
 Admins can create, edit and delete classes and subjects on their respective pages.
+Subject creation and editing require a term, which the backend must persist and return.
 Admins can also open the creation pages directly at `/class/new` and
 `/subject/new`. Creation requires the corresponding backend endpoint to be
 available. Admins can assign a subject and an active teacher to a class at

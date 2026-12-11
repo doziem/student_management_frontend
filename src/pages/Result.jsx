@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
+import { toast } from "react-toastify";
 import NotFoundState from "../component/NotFoundState.jsx";
 import ResultForm from "../component/ResultForm.jsx";
 import ResultRequestError from "../component/ResultRequestError.jsx";
@@ -19,7 +20,6 @@ function Result() {
   const [editing, setEditing] = useState(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState(null);
-  const [message, setMessage] = useState("");
 
   useEffect(() => {
     if (!user) return undefined;
@@ -30,7 +30,10 @@ function Result() {
         setError(null);
       })
       .catch((requestError) => {
-        if (!controller.signal.aborted) setError(requestError);
+        if (!controller.signal.aborted) {
+          setError(requestError);
+          toast.error(requestError.message);
+        }
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -43,19 +46,25 @@ function Result() {
     const controller = new AbortController();
     getResultOptions(sessionStorage.getItem("authToken"), controller.signal)
       .then((items) => { setOptions(items); setOptionsError(null); })
-      .catch((requestError) => { if (!controller.signal.aborted) setOptionsError(requestError); });
+      .catch((requestError) => {
+        if (!controller.signal.aborted) {
+          setOptionsError(requestError);
+          toast.error(requestError.message);
+        }
+      });
     return () => controller.abort();
   }, [user, optionsReload]);
 
   async function handleSave(data) {
-    setBusy(true); setActionError(null); setMessage("");
+    setBusy(true); setActionError(null);
     try {
       const saved = await saveResult(sessionStorage.getItem("authToken"), data, editing?.id);
       setResults((items) => items.map((item) => item.id === saved.id ? saved : item));
-      setMessage("Result updated successfully.");
+      toast.success("Result updated successfully.");
       setEditing(null);
     } catch (requestError) {
       setActionError(requestError);
+      toast.error(requestError.message);
     } finally {
       setBusy(false);
     }
@@ -63,14 +72,15 @@ function Result() {
 
   async function handleDelete(result) {
     if (!window.confirm("Delete this result? This cannot be undone.")) return;
-    setBusy(true); setActionError(null); setMessage("");
+    setBusy(true); setActionError(null);
     try {
       await deleteResult(sessionStorage.getItem("authToken"), result.id);
       setResults((items) => items.filter((item) => item.id !== result.id));
       if (editing?.id === result.id) setEditing(null);
-      setMessage("Result deleted successfully.");
+      toast.success("Result deleted successfully.");
     } catch (requestError) {
       setActionError(requestError);
+      toast.error(requestError.message);
     } finally {
       setBusy(false);
     }
@@ -82,7 +92,6 @@ function Result() {
       {user?.role === "teacher" && (
         <>
           {actionError && <div className="mt-4"><ResultRequestError error={actionError} /></div>}
-          {message && <p role="status" className="mt-4 text-sm text-emerald-700">{message}</p>}
           {optionsError ? (
             <div className="mt-4"><ResultRequestError error={optionsError} />
               <button type="button" className="mt-2 block text-sm font-semibold text-indigo-600" onClick={() => { setOptionsError(null); setOptionsReload((value) => value + 1); }}>Retry loading result options</button>
@@ -147,9 +156,12 @@ function Result() {
                 <div className="mt-3 flex gap-2">
                   <button type="button" disabled={busy || !options} className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold disabled:opacity-60" onClick={() => {
                     if (!options.some((item) => item.enrollment_id === result.enrollment_id && item.subject_id === result.subject_id && item.term === result.term)) {
-                      setActionError(new Error("This student is no longer enrolled in the subject for this term.")); return;
+                      const message = "This student is no longer enrolled in the subject for this term.";
+                      setActionError(new Error(message));
+                      toast.error(message);
+                      return;
                     }
-                    setActionError(null); setMessage(""); setEditing(result);
+                    setActionError(null); setEditing(result);
                   }}>Edit</button>
                   <button type="button" disabled={busy} className="rounded-lg border border-red-200 px-3 py-1.5 text-sm font-semibold text-red-700 disabled:opacity-60" onClick={() => handleDelete(result)}>Delete</button>
                 </div>

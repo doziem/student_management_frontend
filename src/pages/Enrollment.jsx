@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
+import { toast } from "react-toastify";
 import { getClassSubjects } from "../services/assignments.js";
 import { getClasses } from "../services/classes.js";
 import {
@@ -30,7 +31,6 @@ export default function Enrollment() {
   const [subjectId, setSubjectId] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
 
   const selectedEnrollment = enrollments.find((item) => item.id === Number(enrollmentId));
 
@@ -40,7 +40,12 @@ export default function Enrollment() {
     const token = sessionStorage.getItem("authToken");
     Promise.all([getStudents(token, controller.signal), getClasses(token, controller.signal)])
       .then(([students, classes]) => { setData({ students, classes }); setLoadError(""); })
-      .catch((requestError) => { if (!controller.signal.aborted) setLoadError(requestError.message); });
+      .catch((requestError) => {
+        if (!controller.signal.aborted) {
+          setLoadError(requestError.message);
+          toast.error(requestError.message);
+        }
+      });
     return () => controller.abort();
   }, [user, reload]);
 
@@ -49,7 +54,12 @@ export default function Enrollment() {
     const controller = new AbortController();
     getEnrollments(sessionStorage.getItem("authToken"), Number(studentId), controller.signal)
       .then((items) => { setEnrollments(items); setEnrollmentError(""); })
-      .catch((requestError) => { if (!controller.signal.aborted) setEnrollmentError(requestError.message); })
+      .catch((requestError) => {
+        if (!controller.signal.aborted) {
+          setEnrollmentError(requestError.message);
+          toast.error(requestError.message);
+        }
+      })
       .finally(() => { if (!controller.signal.aborted) setEnrollmentLoading(false); });
     return () => controller.abort();
   }, [user, studentId, enrollmentReload]);
@@ -63,7 +73,12 @@ export default function Enrollment() {
       getEnrolledSubjects(token, Number(studentId), selectedEnrollment.id, controller.signal),
     ])
       .then(([available, enrolled]) => { setAssignments(available); setSubjects(enrolled); setSubjectError(""); })
-      .catch((requestError) => { if (!controller.signal.aborted) setSubjectError(requestError.message); })
+      .catch((requestError) => {
+        if (!controller.signal.aborted) {
+          setSubjectError(requestError.message);
+          toast.error(requestError.message);
+        }
+      })
       .finally(() => { if (!controller.signal.aborted) setSubjectLoading(false); });
     return () => controller.abort();
   }, [user, studentId, selectedEnrollment, subjectReload]);
@@ -75,17 +90,20 @@ export default function Enrollment() {
     event.preventDefault();
     if (!data.students.some((item) => item.id === Number(studentId)) ||
         !data.classes.some((item) => item.id === Number(classId))) {
-      setError("Select a student and class.");
+      const message = "Select a student and class.";
+      setError(message);
+      toast.error(message);
       return;
     }
-    setError(""); setMessage(""); setSaving(true);
+    setError(""); setSaving(true);
     try {
       await enrollClass(sessionStorage.getItem("authToken"), Number(studentId), Number(classId));
-      setMessage("Student enrolled in class successfully. Select the enrollment to add subjects.");
+      toast.success("Student enrolled in class successfully. Select the enrollment to add subjects.");
       setClassId(""); setEnrollmentId(""); setEnrollmentLoading(true);
       setEnrollmentReload((value) => value + 1);
     } catch (requestError) {
       setError(requestError.message);
+      toast.error(requestError.message);
     } finally {
       setSaving(false);
     }
@@ -95,17 +113,20 @@ export default function Enrollment() {
     event.preventDefault();
     if (!selectedEnrollment || selectedEnrollment.status !== "active" ||
         !availableSubjects.some((item) => item.subject_id === Number(subjectId))) {
-      setError("Select an available subject and term.");
+      const message = "Select an available subject and term.";
+      setError(message);
+      toast.error(message);
       return;
     }
-    setError(""); setMessage(""); setSaving(true);
+    setError(""); setSaving(true);
     try {
       await enrollSubject(sessionStorage.getItem("authToken"), Number(studentId), selectedEnrollment.id, Number(subjectId), term);
-      setMessage("Student enrolled in subject successfully.");
+      toast.success("Student enrolled in subject successfully.");
       setSubjectId(""); setSubjectLoading(true);
       setSubjectReload((value) => value + 1);
     } catch (requestError) {
       setError(requestError.message);
+      toast.error(requestError.message);
     } finally {
       setSaving(false);
     }
@@ -136,12 +157,11 @@ export default function Enrollment() {
         <section className="mt-6 space-y-5 rounded-2xl border border-slate-200 bg-white p-6">
           <p className="text-sm text-slate-600">Enroll a student in a class, then select subjects for each term. A student can have one active class per academic year.</p>
           {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-          {message && <p role="status" className="text-sm text-emerald-700">{message}</p>}
           <label className="block text-sm font-medium text-slate-700">Student
             <select className={selectClass} value={studentId} disabled={saving} onChange={(event) => {
               const value = event.target.value;
               setStudentId(value); setEnrollments([]); setEnrollmentId(""); setAssignments([]); setSubjects([]);
-              setEnrollmentLoading(Boolean(value)); setEnrollmentError(""); setSubjectError(""); setTerm(""); setSubjectId(""); setError(""); setMessage("");
+              setEnrollmentLoading(Boolean(value)); setEnrollmentError(""); setSubjectError(""); setTerm(""); setSubjectId(""); setError("");
             }}>
               <option value="">Select a student</option>
               {data.students.map((item) => <option key={item.id} value={item.id}>{item.first_name} {item.last_name} ({item.admission_no})</option>)}
@@ -171,7 +191,7 @@ export default function Enrollment() {
                   <label className="block text-sm font-medium text-slate-700">Class enrollment
                     <select className={selectClass} value={enrollmentId} disabled={saving} onChange={(event) => {
                       const value = event.target.value; setEnrollmentId(value); setAssignments([]); setSubjects([]);
-                      setSubjectLoading(Boolean(value)); setSubjectError(""); setTerm(""); setSubjectId(""); setError(""); setMessage("");
+                      setSubjectLoading(Boolean(value)); setSubjectError(""); setTerm(""); setSubjectId(""); setError("");
                     }}>
                       <option value="">Select an enrollment</option>
                       {enrollments.map((item) => <option key={item.id} value={item.id}>{item.class_name} ({item.academic_year}) - {item.status}</option>)}
