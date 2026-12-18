@@ -2,11 +2,18 @@ import { useEffect, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import { toast } from "react-toastify";
 import NotFoundState from "../component/NotFoundState.jsx";
+import PageError from "../component/PageError.jsx";
 import ResultForm from "../component/ResultForm.jsx";
 import ResultRequestError from "../component/ResultRequestError.jsx";
 import { deleteResult, getResultOptions, getResults, saveResult } from "../services/results.js";
 
 const buttonClass = "rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60";
+
+function friendlyLoadError(error) {
+  return error?.status === 401
+    ? "Your session has expired. Sign in again to continue."
+    : "We couldn't load your results right now. Check your connection and try again.";
+}
 
 function Result() {
   const { user, invalid } = useOutletContext();
@@ -21,6 +28,7 @@ function Result() {
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState(null);
   const canManageResults = user?.role === "teacher" || user?.role === "admin";
+  const loadError = error || optionsError;
 
   useEffect(() => {
     if (!user) return undefined;
@@ -33,7 +41,7 @@ function Result() {
       .catch((requestError) => {
         if (!controller.signal.aborted) {
           setError(requestError);
-          toast.error(requestError.message);
+          toast.error(friendlyLoadError(requestError));
         }
       })
       .finally(() => {
@@ -50,7 +58,7 @@ function Result() {
       .catch((requestError) => {
         if (!controller.signal.aborted) {
           setOptionsError(requestError);
-          toast.error(requestError.message);
+          toast.error(friendlyLoadError(requestError));
         }
       });
     return () => controller.abort();
@@ -87,17 +95,32 @@ function Result() {
     }
   }
 
+  function retryLoading() {
+    setError(null);
+    setOptionsError(null);
+    setLoading(true);
+    setReload((value) => value + 1);
+    setOptionsReload((value) => value + 1);
+  }
+
+  if (loadError) {
+    return (
+      <PageError
+        error={loadError}
+        title="Results are unavailable"
+        description="We couldn't load your results right now. Check your connection and try again."
+        onRetry={retryLoading}
+      />
+    );
+  }
+
   return (
     <div className="mx-auto max-w-3xl text-slate-900">
       <h1 className="text-xl font-bold sm:text-2xl">Results</h1>
       {canManageResults && (
         <>
           {actionError && <div className="mt-4"><ResultRequestError error={actionError} /></div>}
-          {optionsError ? (
-            <div className="mt-4"><ResultRequestError error={optionsError} />
-              <button type="button" className="mt-2 block text-sm font-semibold text-indigo-600" onClick={() => { setOptionsError(null); setOptionsReload((value) => value + 1); }}>Retry loading result options</button>
-            </div>
-          ) : options === null ? <p className="mt-4 text-sm text-slate-600">Loading result options...</p> :
+          {options === null ? <p className="mt-4 text-sm text-slate-600">Loading result options...</p> :
             editing && (
               <ResultForm key={editing.id} options={options} editing={editing}
                 initialExamType="" showCancel busy={busy} saving={busy} onSave={handleSave}
@@ -116,13 +139,6 @@ function Result() {
         </div>
       ) : loading ? (
         <p className="mt-4 text-sm text-slate-600">Loading results...</p>
-      ) : error ? (
-        <div className="mt-4">
-          <ResultRequestError error={error} />
-          <button type="button" onClick={() => { setLoading(true); setReload((value) => value + 1); }} className="mt-2 text-sm font-semibold text-indigo-600">
-            Try again
-          </button>
-        </div>
       ) : results.length === 0 ? (
         <div className="mt-6">
           <NotFoundState title="No results found" description="There are no results to display yet.">

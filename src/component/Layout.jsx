@@ -24,8 +24,8 @@ const navItems = [
 ];
 
 const linkClass = ({ isActive }) =>
-  `flex items-center px-3 py-2 mt-2 text-gray-100 hover:bg-gray-700 ${
-    isActive ? "bg-gray-700" : ""
+  `flex items-center px-3 py-2.5 mt-2 rounded-xl text-slate-300 hover:bg-white/10 hover:text-white ${
+    isActive ? "bg-indigo-500/20 text-cyan-300" : ""
   }`;
 
 const Layout = () => {
@@ -65,7 +65,7 @@ const Layout = () => {
   }, [isAccountMenuOpen]);
 
   return (
-    <div className="flex min-h-screen bg-gray-100">
+    <div className="flex min-h-screen bg-slate-100">
       <div className="w-16 shrink-0" />
       {isExpanded && (
         <button
@@ -77,7 +77,7 @@ const Layout = () => {
       )}
       <aside
         id="main-navigation"
-        className={`fixed inset-y-0 left-0 z-30 flex flex-col bg-gray-800 transition-[width] ${
+        className={`fixed inset-y-0 left-0 z-30 flex flex-col bg-slate-950 transition-[width] ${
           isExpanded ? "w-56" : "w-16"
         }`}
         aria-label="Main navigation"
@@ -88,7 +88,7 @@ const Layout = () => {
           aria-expanded={isExpanded}
           aria-controls="main-navigation"
           onClick={() => setIsExpanded((expanded) => !expanded)}
-          className="flex h-16 w-full items-center justify-center bg-gray-900 font-bold uppercase text-white hover:bg-gray-950"
+          className="flex h-16 w-full items-center justify-center border-b border-white/10 bg-slate-950 font-bold uppercase text-white hover:bg-slate-900"
         >
           {isExpanded ? (
             <FiChevronLeft aria-hidden="true" className="h-6 w-6" />
@@ -97,7 +97,7 @@ const Layout = () => {
           )}
         </button>
         <div className="flex flex-col flex-1 overflow-y-auto">
-          <nav className="flex-1 px-2 py-4 bg-gray-800">
+          <nav className="flex-1 px-2 py-4">
             {visibleNavItems.map(({ to, label, Icon, end }) => (
               <NavLink
                 key={to}
@@ -118,7 +118,7 @@ const Layout = () => {
 
       {/* Main content */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="shrink-0 border-b border-gray-200 bg-white px-3 py-3 sm:px-4">
+        <header className="shrink-0 border-b border-slate-200/80 bg-white/90 px-3 py-3 backdrop-blur sm:px-4">
           <div className="flex items-center gap-2 pb-2">
             <div aria-hidden="true" className="flex-1" />
             <nav
@@ -216,7 +216,7 @@ const Layout = () => {
           <div className="flex items-center">
             <input
               aria-label="Search"
-              className="w-full min-w-0 rounded-md border px-3 py-2 sm:px-4"
+              className="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm outline-none focus:border-indigo-400 focus:bg-white focus:ring-2 focus:ring-indigo-100 sm:px-4"
               type="text"
               placeholder="Search"
             />

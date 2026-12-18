@@ -3,9 +3,12 @@ import {
   FiArrowRight,
   FiAward,
   FiBookOpen,
+  FiCheckCircle,
   FiGrid,
-  FiMail,
+  FiLayers,
+  FiShield,
   FiSettings,
+  FiUser,
   FiUsers,
 } from "react-icons/fi";
 
@@ -14,6 +17,13 @@ const dashboards = {
     label: "Student",
     title: "Your learning, in one place.",
     description: "Find your classes, subjects and results from your student dashboard.",
+    eyebrow: "Student workspace",
+    primary: { label: "View my results", to: "/result" },
+    stats: [
+      { label: "My classes", value: "Enrolled", Icon: FiUsers },
+      { label: "My subjects", value: "Current", Icon: FiBookOpen },
+      { label: "My results", value: "Available", Icon: FiAward },
+    ],
     sections: [
       { title: "My classes", description: "Open the class page.", to: "/class", Icon: FiUsers },
       { title: "My subjects", description: "Open the subject page.", to: "/subject", Icon: FiBookOpen },
@@ -25,6 +35,13 @@ const dashboards = {
     label: "Teacher",
     title: "Your teaching workspace.",
     description: "Access the class, subject and result sections from your teacher dashboard.",
+    eyebrow: "Teaching workspace",
+    primary: { label: "Create a result", to: "/result/new" },
+    stats: [
+      { label: "Assigned classes", value: "Focused", Icon: FiUsers },
+      { label: "Assigned subjects", value: "Current", Icon: FiBookOpen },
+      { label: "Result tools", value: "Ready", Icon: FiAward },
+    ],
     sections: [
       { title: "Classes", description: "Open the class page.", to: "/class", Icon: FiUsers },
       { title: "Subjects", description: "Open the subject page.", to: "/subject", Icon: FiBookOpen },
@@ -35,6 +52,13 @@ const dashboards = {
     label: "Admin",
     title: "Your school workspace.",
     description: "Access the school management sections from your admin dashboard.",
+    eyebrow: "Administration workspace",
+    primary: { label: "Manage enrollment", to: "/enrollment" },
+    stats: [
+      { label: "School classes", value: "Manage", Icon: FiUsers },
+      { label: "Subjects", value: "Configure", Icon: FiBookOpen },
+      { label: "System access", value: "Full", Icon: FiShield },
+    ],
     sections: [
       { title: "Classes", description: "Open the class page.", to: "/class", Icon: FiUsers },
       { title: "Subjects", description: "Open the subject page.", to: "/subject", Icon: FiBookOpen },
@@ -65,26 +89,50 @@ function Dashboard() {
 
   const dashboard = dashboards[user.role];
   return (
-    <div className="mx-auto max-w-6xl text-slate-900">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-widest text-indigo-600">{dashboard.label} dashboard</p>
-          <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Welcome back</h1>
-          <p className="mt-1 break-all text-sm text-slate-600">{user.email}</p>
-        </div>
-        <span className="rounded-full border border-indigo-100 bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
-          {dashboard.label} account
-        </span>
-      </div>
-
-      <section className="mt-7 rounded-2xl bg-slate-900 p-6 text-white sm:p-8">
-        <div className="flex items-start gap-4">
-          <span className="rounded-xl bg-white/10 p-3"><FiGrid size={24} /></span>
-          <div>
-            <h2 className="text-xl font-semibold">{dashboard.title}</h2>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">{dashboard.description}</p>
+    <div className="mx-auto max-w-7xl text-slate-900">
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-indigo-950 to-blue-900 px-6 py-8 text-white shadow-2xl shadow-indigo-950/20 sm:px-10 sm:py-10 lg:px-12">
+        <div className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-cyan-400/20 blur-3xl" />
+        <div className="absolute -bottom-32 left-1/3 h-72 w-72 rounded-full bg-indigo-400/20 blur-3xl" />
+        <div className="relative flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+          <div className="max-w-2xl">
+            <div className="flex items-center gap-3">
+              <span className="inline-flex rounded-xl bg-white/10 p-2.5 ring-1 ring-white/15">
+                <FiGrid size={22} aria-hidden="true" />
+              </span>
+              <p className="text-xs font-bold uppercase tracking-[0.22em] text-cyan-300">{dashboard.eyebrow}</p>
+            </div>
+            <h1 className="mt-6 text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">{dashboard.title}</h1>
+            <p className="mt-4 max-w-xl text-sm leading-6 text-indigo-100/80 sm:text-base">{dashboard.description}</p>
+            <div className="mt-7 flex flex-wrap items-center gap-3">
+              <Link to={dashboard.primary.to} className="inline-flex items-center gap-2 rounded-xl bg-cyan-300 px-5 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-cyan-950/20 transition hover:bg-cyan-200">
+                {dashboard.primary.label}<FiArrowRight aria-hidden="true" />
+              </Link>
+              <span className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-sm text-indigo-100">
+                <FiCheckCircle className="text-cyan-300" aria-hidden="true" /> Secure role-based workspace
+              </span>
+            </div>
+          </div>
+          <div className="rounded-2xl border border-white/10 bg-white/10 p-5 backdrop-blur-sm">
+            <p className="text-xs font-semibold uppercase tracking-widest text-indigo-200">{dashboard.label} account</p>
+            <p className="mt-2 max-w-xs break-all text-sm font-medium text-white">{user.email}</p>
+            <div className="mt-4 flex items-center gap-2 text-xs text-cyan-200">
+              <span className="h-2 w-2 rounded-full bg-cyan-300" /> Session active
+            </div>
           </div>
         </div>
+      </section>
+
+      <section className="mt-6 grid gap-4 sm:grid-cols-3" aria-label="Workspace overview">
+        {dashboard.stats.map(({ label, value, Icon }) => (
+          <div key={label} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="flex items-center justify-between">
+              <span className="rounded-xl bg-indigo-50 p-2.5 text-indigo-600"><Icon size={20} aria-hidden="true" /></span>
+              <FiLayers className="text-slate-300" aria-hidden="true" />
+            </div>
+            <p className="mt-4 text-xs font-bold uppercase tracking-wider text-slate-500">{label}</p>
+            <p className="mt-1 text-lg font-bold text-slate-900">{value}</p>
+          </div>
+        ))}
       </section>
 
       <section className="mt-8" aria-labelledby="dashboard-sections">
@@ -94,10 +142,10 @@ function Dashboard() {
             <p className="mt-1 text-sm text-slate-600">Choose a section to get started.</p>
           </div>
         </div>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {dashboard.sections.map(({ title, description, to, Icon }) => (
-            <Link key={to} to={to} className="group rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-indigo-300 hover:shadow-md">
-              <span className="inline-flex rounded-lg bg-indigo-50 p-2.5 text-indigo-600"><Icon size={20} /></span>
+            <Link key={to} to={to} className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-1 hover:border-indigo-300 hover:shadow-lg hover:shadow-indigo-950/5">
+              <span className="inline-flex rounded-xl bg-gradient-to-br from-indigo-50 to-cyan-50 p-3 text-indigo-600"><Icon size={21} /></span>
               <div className="mt-5 flex items-center justify-between gap-2">
                 <h3 className="font-semibold">{title}</h3>
                 <FiArrowRight className="text-slate-400 group-hover:text-indigo-600" />
@@ -106,16 +154,18 @@ function Dashboard() {
             </Link>
           ))}
         </div>
-        <p className="mt-4 text-sm text-slate-500">
-          Classes and subjects are available on their respective pages.
-        </p>
       </section>
 
-      <section className="mt-8 rounded-xl border border-slate-200 bg-white p-5">
-        <h2 className="font-bold">Quick links</h2>
-        <div className="mt-4 flex flex-wrap gap-3">
-          <Link to="/messages" className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium hover:bg-slate-50"><FiMail /> Messages</Link>
-          <Link to="/settings" className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium hover:bg-slate-50"><FiSettings /> Settings</Link>
+      <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="font-bold">Account & preferences</h2>
+            <p className="mt-1 text-sm text-slate-500">Manage your profile and workspace settings.</p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Link to="/profile" className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold hover:border-indigo-300 hover:bg-indigo-50"><FiUser /> Profile</Link>
+            <Link to="/settings" className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold hover:border-indigo-300 hover:bg-indigo-50"><FiSettings /> Settings</Link>
+          </div>
         </div>
       </section>
     </div>

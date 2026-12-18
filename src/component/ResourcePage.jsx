@@ -3,6 +3,7 @@ import { Link, useOutletContext } from "react-router-dom";
 import { toast } from "react-toastify";
 import { HttpError } from "../services/request.js";
 import NotFoundState from "./NotFoundState.jsx";
+import PageError from "./PageError.jsx";
 
 const inputClass =
   "mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100";
@@ -173,6 +174,21 @@ export default function ResourcePage({ config, createOnly = false }) {
     );
   }
 
+  if (loadError && !(loadError instanceof HttpError && loadError.status === 404)) {
+    return (
+      <PageError
+        error={loadError}
+        title={`${config.plural} are unavailable`}
+        description={friendlyLoadError(loadError, config.plural)}
+        onRetry={() => {
+          setLoading(true);
+          setLoadError(null);
+          setReload((value) => value + 1);
+        }}
+      />
+    );
+  }
+
   return (
     <div className="mx-auto max-w-3xl text-slate-900">
       <h1 className="text-xl font-bold sm:text-2xl">
@@ -228,23 +244,7 @@ export default function ResourcePage({ config, createOnly = false }) {
               )}
             </NotFoundState>
           </div>
-        ) : (
-          <div className="mt-4">
-            <p role="alert" className="text-sm text-red-700">
-              {friendlyLoadError(loadError, config.plural)}
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setLoading(true);
-                setReload((value) => value + 1);
-              }}
-              className="mt-2 text-sm font-semibold text-indigo-600"
-            >
-              Try again
-            </button>
-          </div>
-        )
+        ) : null
       ) : (
         <>
           {error && (
