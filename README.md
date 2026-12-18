@@ -39,10 +39,12 @@ on the Enrollment page. A student can have one active class per academic year;
 subjects must be assigned to that class and term before enrollment. Students see
 only their own enrolled subjects and results, including historical records.
 Existing subject access is preserved by the enrollment migration.
-Teachers can record, edit and delete results on the Results page only for
-students enrolled in subjects they teach in the selected class and term.
-Teachers can create results at `/result/new` and assignment results at
-`/assignment/new`. Both creation pages are linked from the Results page.
+Admins and teachers can create test, exam and general result records. Teachers
+can only choose students enrolled in subjects assigned to them for the selected
+class and term; admins can choose from all eligible student enrollments.
+The Results page links to `/result/new` for a general result,
+`/result/new?type=test` for a test, `/result/new?type=exam` for an exam, and
+`/assignment/new` for an assignment result.
 Students can view their own results, and admins can view all results.
 Open the frontend's `/result` page rather than the backend's `/results` API
 directly. If result requests report an authentication problem, sign in again

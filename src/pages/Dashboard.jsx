@@ -53,7 +53,7 @@ const dashboards = {
     title: "Your school workspace.",
     description: "Access the school management sections from your admin dashboard.",
     eyebrow: "Administration workspace",
-    primary: { label: "Manage enrollment", to: "/enrollment" },
+    primary: { label: "Create a result", to: "/result/new" },
     stats: [
       { label: "School classes", value: "Manage", Icon: FiUsers },
       { label: "Subjects", value: "Configure", Icon: FiBookOpen },

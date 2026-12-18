@@ -47,7 +47,11 @@ export default function ResultForm({ options, editing, initialExamType, showCanc
   return (
     <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6">
       <h2 className="text-lg font-semibold">{editing ? "Edit result" : "Record a result"}</h2>
-      <p className="mt-2 text-sm text-slate-600">Choose a student enrolled in the selected class, subject and term.</p>
+      <p className="mt-2 text-sm text-slate-600">
+        {role === "teacher"
+          ? "Choose a student enrolled in a class and subject assigned to you for the selected term."
+          : "Choose any student enrolled in the selected class, subject and term."}
+      </p>
       {!options.length && (
         <p className="mt-3 text-sm text-slate-600">
           {role === "teacher"
@@ -88,7 +92,7 @@ export default function ResultForm({ options, editing, initialExamType, showCanc
           </select>
         </label>
         <label className="block text-sm font-medium text-slate-700">Exam type
-          <select className={fieldClass} value={examType} required disabled={busy} onChange={(event) => setExamType(event.target.value)}>
+          <select className={fieldClass} value={examType} required disabled={busy || Boolean(editing) || Boolean(initialExamType)} onChange={(event) => setExamType(event.target.value)}>
             <option value="">Select a type</option><option value="assignment">Assignment</option><option value="test">Test</option><option value="exam">Exam</option>
           </select>
         </label>
