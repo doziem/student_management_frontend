@@ -15,9 +15,10 @@ export default function ResultCreatePage({ assignment = false }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [formVersion, setFormVersion] = useState(0);
+  const canCreate = user?.role === "teacher" || user?.role === "admin";
 
   useEffect(() => {
-    if (user?.role !== "teacher") return undefined;
+    if (!canCreate) return undefined;
     const controller = new AbortController();
     getResultOptions(sessionStorage.getItem("authToken"), controller.signal)
       .then((items) => { setOptions(items); setOptionsError(null); })
@@ -28,7 +29,7 @@ export default function ResultCreatePage({ assignment = false }) {
         }
       });
     return () => controller.abort();
-  }, [user, reload]);
+  }, [canCreate, reload]);
 
   async function handleSave(data) {
     setBusy(true); setError(null);
@@ -47,10 +48,10 @@ export default function ResultCreatePage({ assignment = false }) {
   return (
     <div className="mx-auto max-w-3xl text-slate-900">
       <h1 className="text-xl font-bold sm:text-2xl">Create {assignment ? "assignment" : "result"}</h1>
-      {!user || user.role !== "teacher" ? (
+      {!user || !canCreate ? (
         <div className="mt-4">
           <p role={invalid ? "alert" : undefined} className="text-sm text-slate-600">
-            {!user ? "Sign in as a teacher to create results." : "Only teachers can create results."}
+            {!user ? "Sign in as a teacher or admin to create results." : "Only teachers and admins can create results."}
           </p>
           <Link to={user ? "/result" : "/login"} className="mt-3 inline-block text-sm font-semibold text-indigo-600">
             {user ? "View results" : "Sign in"}
@@ -66,7 +67,7 @@ export default function ResultCreatePage({ assignment = false }) {
           ) : options === null ? <p className="mt-4 text-sm text-slate-600">Loading result options...</p> : (
             <ResultForm key={formVersion} options={options} editing={null}
               initialExamType={initialExamType} showCancel busy={busy} saving={busy}
-              onSave={handleSave} onCancel={() => navigate("/result")} />
+              onSave={handleSave} onCancel={() => navigate("/result")} role={user.role} />
           )}
           <Link to="/result" className="mt-4 inline-block text-sm font-semibold text-indigo-600">View results</Link>
         </>

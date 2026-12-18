@@ -14,6 +14,13 @@ const terms = [
   { value: "third", label: "Third term" },
 ];
 
+function friendlyLoadError(error, pluralLabel) {
+  if (error instanceof HttpError && error.status === 401) {
+    return "Your session has expired. Sign in again to continue.";
+  }
+  return `We couldn't load ${pluralLabel.toLowerCase()} right now. Check your connection and try again.`;
+}
+
 export default function ResourcePage({ config, createOnly = false }) {
   const { user, invalid } = useOutletContext();
   const [records, setRecords] = useState([]);
@@ -40,7 +47,7 @@ export default function ResourcePage({ config, createOnly = false }) {
       .catch((requestError) => {
         if (!controller.signal.aborted) {
           setLoadError(requestError);
-          toast.error(requestError.message);
+          toast.error(friendlyLoadError(requestError, config.plural));
         }
       })
       .finally(() => {
@@ -224,7 +231,7 @@ export default function ResourcePage({ config, createOnly = false }) {
         ) : (
           <div className="mt-4">
             <p role="alert" className="text-sm text-red-700">
-              {loadError.message}
+              {friendlyLoadError(loadError, config.plural)}
             </p>
             <button
               type="button"

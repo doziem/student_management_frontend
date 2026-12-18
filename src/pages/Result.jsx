@@ -20,6 +20,7 @@ function Result() {
   const [editing, setEditing] = useState(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState(null);
+  const canManageResults = user?.role === "teacher" || user?.role === "admin";
 
   useEffect(() => {
     if (!user) return undefined;
@@ -42,7 +43,7 @@ function Result() {
   }, [user, reload]);
 
   useEffect(() => {
-    if (user?.role !== "teacher") return undefined;
+    if (!canManageResults) return undefined;
     const controller = new AbortController();
     getResultOptions(sessionStorage.getItem("authToken"), controller.signal)
       .then((items) => { setOptions(items); setOptionsError(null); })
@@ -53,7 +54,7 @@ function Result() {
         }
       });
     return () => controller.abort();
-  }, [user, optionsReload]);
+  }, [canManageResults, optionsReload]);
 
   async function handleSave(data) {
     setBusy(true); setActionError(null);
@@ -89,7 +90,7 @@ function Result() {
   return (
     <div className="mx-auto max-w-3xl text-slate-900">
       <h1 className="text-xl font-bold sm:text-2xl">Results</h1>
-      {user?.role === "teacher" && (
+      {canManageResults && (
         <>
           {actionError && <div className="mt-4"><ResultRequestError error={actionError} /></div>}
           {optionsError ? (
@@ -100,7 +101,7 @@ function Result() {
             editing && (
               <ResultForm key={editing.id} options={options} editing={editing}
                 initialExamType="" showCancel busy={busy} saving={busy} onSave={handleSave}
-                onCancel={() => { setEditing(null); setActionError(null); }} />
+                onCancel={() => { setEditing(null); setActionError(null); }} role={user.role} />
             )}
         </>
       )}
@@ -125,7 +126,7 @@ function Result() {
       ) : results.length === 0 ? (
         <div className="mt-6">
           <NotFoundState title="No results found" description="There are no results to display yet.">
-            {user.role === "teacher" && (
+            {canManageResults && (
               <div className="flex flex-wrap justify-center gap-2">
                 <Link to="/result/new" className={buttonClass}>Create result</Link>
                 <Link to="/assignment/new" className={buttonClass}>Create assignment</Link>
@@ -135,7 +136,7 @@ function Result() {
         </div>
       ) : (
         <>
-        {user.role === "teacher" && (
+        {canManageResults && (
           <div className="mt-6 flex flex-wrap gap-2">
             <Link to="/result/new" className={buttonClass}>Create result</Link>
             <Link to="/assignment/new" className={buttonClass}>Create assignment</Link>
@@ -152,7 +153,7 @@ function Result() {
               <p className="mt-2 text-sm capitalize">{result.term} term - {result.exam_type}</p>
               <p className="text-sm font-semibold">Score: {result.score} / {result.max_score}</p>
               {result.remarks && <p className="text-sm text-slate-600">{result.remarks}</p>}
-              {user.role === "teacher" && (
+              {canManageResults && (
                 <div className="mt-3 flex gap-2">
                   <button type="button" disabled={busy || !options} className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold disabled:opacity-60" onClick={() => {
                     if (!options.some((item) => item.enrollment_id === result.enrollment_id && item.subject_id === result.subject_id && item.term === result.term)) {

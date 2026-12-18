@@ -2,6 +2,10 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
+      "source": "/api/(.*)",
+      "destination": "https://student-management-backend-1-j0e9.onrender.com/$1"
+    },
+    {
       "source": "/(.*)",
       "destination": "/"
     }

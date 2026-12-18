@@ -1,9 +1,7 @@
-const backendUrl = (
-  import.meta.env?.BACKEND_URL || "http://localhost:3000"
-).replace(/\/+$/, "");
+const apiBaseUrl = "/api";
 
 export function apiUrl(path) {
-  return `${backendUrl}${path}`;
+  return `${apiBaseUrl}${path}`;
 }
 
 export class HttpError extends Error {

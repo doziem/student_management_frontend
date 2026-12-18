@@ -4,7 +4,7 @@ import { toast } from "react-toastify";
 const fieldClass = "mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100";
 const buttonClass = "rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60";
 
-export default function ResultForm({ options, editing, initialExamType, showCancel, busy, saving, onSave, onCancel }) {
+export default function ResultForm({ options, editing, initialExamType, showCancel, busy, saving, onSave, onCancel, role }) {
   const initialOption = editing && options.find((item) =>
     item.enrollment_id === editing.enrollment_id && item.subject_id === editing.subject_id && item.term === editing.term);
   const [classId, setClassId] = useState(initialOption ? String(initialOption.class_id) : "");
@@ -47,8 +47,14 @@ export default function ResultForm({ options, editing, initialExamType, showCanc
   return (
     <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6">
       <h2 className="text-lg font-semibold">{editing ? "Edit result" : "Record a result"}</h2>
-      <p className="mt-2 text-sm text-slate-600">Choose a student enrolled in a subject you teach for the selected class and term.</p>
-      {!options.length && <p className="mt-3 text-sm text-slate-600">No enrolled students are available for your assignments.</p>}
+      <p className="mt-2 text-sm text-slate-600">Choose a student enrolled in the selected class, subject and term.</p>
+      {!options.length && (
+        <p className="mt-3 text-sm text-slate-600">
+          {role === "teacher"
+            ? "No assigned classes or subjects are available. Ask an admin to assign you to a class and subject, and ensure students are enrolled."
+            : "No student enrollment options are available. Ensure students are enrolled in a class and subject."}
+        </p>
+      )}
       {validationError && <p role="alert" className="mt-3 text-sm text-red-700">{validationError}</p>}
       <form onSubmit={submit} className="mt-4 space-y-4">
         <label className="block text-sm font-medium text-slate-700">Class

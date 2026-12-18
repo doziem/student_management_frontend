@@ -10,8 +10,15 @@ import {
 const selectClass = "mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100";
 const buttonClass = "rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60";
 
+function getStudentId(user) {
+  const value = Number(user?.student_id ?? user?.id);
+  return Number.isSafeInteger(value) && value > 0 ? value : null;
+}
+
 export default function Enrollment() {
   const { user, invalid } = useOutletContext();
+  const isAdmin = user?.role === "admin";
+  const isStudent = user?.role === "student";
   const [data, setData] = useState(null);
   const [loadError, setLoadError] = useState("");
   const [reload, setReload] = useState(0);
@@ -19,7 +26,7 @@ export default function Enrollment() {
   const [classId, setClassId] = useState("");
   const [enrollments, setEnrollments] = useState([]);
   const [enrollmentId, setEnrollmentId] = useState("");
-  const [enrollmentLoading, setEnrollmentLoading] = useState(false);
+  const [enrollmentLoading, setEnrollmentLoading] = useState(true);
   const [enrollmentError, setEnrollmentError] = useState("");
   const [enrollmentReload, setEnrollmentReload] = useState(0);
   const [assignments, setAssignments] = useState([]);
@@ -31,15 +38,20 @@ export default function Enrollment() {
   const [subjectId, setSubjectId] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const currentStudentId = isAdmin ? Number(studentId) : getStudentId(user);
 
   const selectedEnrollment = enrollments.find((item) => item.id === Number(enrollmentId));
 
   useEffect(() => {
-    if (user?.role !== "admin") return undefined;
+    if (!isAdmin && !isStudent) return undefined;
     const controller = new AbortController();
     const token = sessionStorage.getItem("authToken");
-    Promise.all([getStudents(token, controller.signal), getClasses(token, controller.signal)])
-      .then(([students, classes]) => { setData({ students, classes }); setLoadError(""); })
+    const load = isAdmin
+      ? Promise.all([getStudents(token, controller.signal), getClasses(token, controller.signal)])
+        .then(([students, classes]) => ({ students, classes }))
+      : getClasses(token, controller.signal).then((classes) => ({ students: [], classes }));
+    load
+      .then((items) => { setData(items); setLoadError(""); })
       .catch((requestError) => {
         if (!controller.signal.aborted) {
           setLoadError(requestError.message);
@@ -47,12 +59,12 @@ export default function Enrollment() {
         }
       });
     return () => controller.abort();
-  }, [user, reload]);
+  }, [isAdmin, isStudent, reload]);
 
   useEffect(() => {
-    if (user?.role !== "admin" || !studentId) return undefined;
+    if ((!isAdmin && !isStudent) || !currentStudentId) return undefined;
     const controller = new AbortController();
-    getEnrollments(sessionStorage.getItem("authToken"), Number(studentId), controller.signal)
+    getEnrollments(sessionStorage.getItem("authToken"), currentStudentId, controller.signal)
       .then((items) => { setEnrollments(items); setEnrollmentError(""); })
       .catch((requestError) => {
         if (!controller.signal.aborted) {
@@ -62,15 +74,15 @@ export default function Enrollment() {
       })
       .finally(() => { if (!controller.signal.aborted) setEnrollmentLoading(false); });
     return () => controller.abort();
-  }, [user, studentId, enrollmentReload]);
+  }, [isAdmin, isStudent, currentStudentId, enrollmentReload]);
 
   useEffect(() => {
-    if (user?.role !== "admin" || !studentId || !selectedEnrollment) return undefined;
+    if ((!isAdmin && !isStudent) || !currentStudentId || !selectedEnrollment) return undefined;
     const controller = new AbortController();
     const token = sessionStorage.getItem("authToken");
     Promise.all([
       getClassSubjects(token, selectedEnrollment.class_id, controller.signal),
-      getEnrolledSubjects(token, Number(studentId), selectedEnrollment.id, controller.signal),
+      getEnrolledSubjects(token, currentStudentId, selectedEnrollment.id, controller.signal),
     ])
       .then(([available, enrolled]) => { setAssignments(available); setSubjects(enrolled); setSubjectError(""); })
       .catch((requestError) => {
@@ -81,14 +93,15 @@ export default function Enrollment() {
       })
       .finally(() => { if (!controller.signal.aborted) setSubjectLoading(false); });
     return () => controller.abort();
-  }, [user, studentId, selectedEnrollment, subjectReload]);
+  }, [isAdmin, isStudent, currentStudentId, selectedEnrollment, subjectReload]);
 
   const availableSubjects = assignments.filter((item) =>
     item.term === term && !subjects.some((subject) => subject.subject_id === item.subject_id && subject.term === term));
 
   async function handleClassEnrollment(event) {
     event.preventDefault();
-    if (!data.students.some((item) => item.id === Number(studentId)) ||
+    if (!currentStudentId ||
+        (isAdmin && !data.students.some((item) => item.id === currentStudentId)) ||
         !data.classes.some((item) => item.id === Number(classId))) {
       const message = "Select a student and class.";
       setError(message);
@@ -97,7 +110,7 @@ export default function Enrollment() {
     }
     setError(""); setSaving(true);
     try {
-      await enrollClass(sessionStorage.getItem("authToken"), Number(studentId), Number(classId));
+      await enrollClass(sessionStorage.getItem("authToken"), currentStudentId, Number(classId));
       toast.success("Student enrolled in class successfully. Select the enrollment to add subjects.");
       setClassId(""); setEnrollmentId(""); setEnrollmentLoading(true);
       setEnrollmentReload((value) => value + 1);
@@ -120,7 +133,7 @@ export default function Enrollment() {
     }
     setError(""); setSaving(true);
     try {
-      await enrollSubject(sessionStorage.getItem("authToken"), Number(studentId), selectedEnrollment.id, Number(subjectId), term);
+      await enrollSubject(sessionStorage.getItem("authToken"), currentStudentId, selectedEnrollment.id, Number(subjectId), term);
       toast.success("Student enrolled in subject successfully.");
       setSubjectId(""); setSubjectLoading(true);
       setSubjectReload((value) => value + 1);
@@ -132,12 +145,12 @@ export default function Enrollment() {
     }
   }
 
-  if (!user || user.role !== "admin") {
+  if (!user || (!isAdmin && !isStudent)) {
     return (
       <div className="mx-auto max-w-3xl text-slate-900">
         <h1 className="text-xl font-bold sm:text-2xl">Enrollment</h1>
         <p role={invalid ? "alert" : undefined} className="mt-4 text-sm text-slate-600">
-          {!user ? "Sign in as an admin to manage enrollments." : "Only admins can manage enrollments."}
+          {!user ? "Sign in to manage enrollments." : "Only admins and students can manage enrollments."}
         </p>
         <Link to={user ? "/class" : "/login"} className="mt-3 inline-block text-sm font-semibold text-indigo-600">
           {user ? "View classes" : "Sign in"}
@@ -155,19 +168,32 @@ export default function Enrollment() {
         </div>
       ) : !data ? <p className="mt-4 text-sm text-slate-600">Loading students and classes...</p> : (
         <section className="mt-6 space-y-5 rounded-2xl border border-slate-200 bg-white p-6">
-          <p className="text-sm text-slate-600">Enroll a student in a class, then select subjects for each term. A student can have one active class per academic year.</p>
+          <p className="text-sm text-slate-600">
+            {isAdmin
+              ? "Enroll a student in a class, then select subjects for each term."
+              : "Enroll yourself in a class, then select subjects for each term."} A student can have one active class per academic year.
+          </p>
           {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-          <label className="block text-sm font-medium text-slate-700">Student
-            <select className={selectClass} value={studentId} disabled={saving} onChange={(event) => {
-              const value = event.target.value;
-              setStudentId(value); setEnrollments([]); setEnrollmentId(""); setAssignments([]); setSubjects([]);
-              setEnrollmentLoading(Boolean(value)); setEnrollmentError(""); setSubjectError(""); setTerm(""); setSubjectId(""); setError("");
-            }}>
-              <option value="">Select a student</option>
-              {data.students.map((item) => <option key={item.id} value={item.id}>{item.first_name} {item.last_name} ({item.admission_no})</option>)}
-            </select>
-          </label>
-          {!data.students.length && <p className="text-sm text-slate-600">No active students are available.</p>}
+          {isStudent && !currentStudentId && (
+            <p role="alert" className="text-sm text-red-700">
+              Your account does not include a student ID. Sign out and sign in again.
+            </p>
+          )}
+          {isAdmin && (
+            <>
+              <label className="block text-sm font-medium text-slate-700">Student
+                <select className={selectClass} value={studentId} disabled={saving} onChange={(event) => {
+                  const value = event.target.value;
+                  setStudentId(value); setEnrollments([]); setEnrollmentId(""); setAssignments([]); setSubjects([]);
+                  setEnrollmentLoading(Boolean(value)); setEnrollmentError(""); setSubjectError(""); setTerm(""); setSubjectId(""); setError("");
+                }}>
+                  <option value="">Select a student</option>
+                  {data.students.map((item) => <option key={item.id} value={item.id}>{item.first_name} {item.last_name} ({item.admission_no})</option>)}
+                </select>
+              </label>
+              {!data.students.length && <p className="text-sm text-slate-600">No active students are available.</p>}
+            </>
+          )}
           <form onSubmit={handleClassEnrollment} className="space-y-4 border-t border-slate-200 pt-4">
             <h2 className="font-semibold">Enroll in a class</h2>
             <label className="block text-sm font-medium text-slate-700">Class
@@ -177,9 +203,9 @@ export default function Enrollment() {
               </select>
             </label>
             {!data.classes.length && <p className="text-sm text-slate-600">No classes are available. <Link className="text-indigo-600" to="/class/new">Create a class</Link>.</p>}
-            <button type="submit" className={buttonClass} disabled={saving || !studentId || !classId}>Enroll in class</button>
+            <button type="submit" className={buttonClass} disabled={saving || !currentStudentId || !classId}>Enroll in class</button>
           </form>
-          {studentId && (
+          {currentStudentId && (
             <div className="space-y-4 border-t border-slate-200 pt-4">
               <h2 className="font-semibold">Subject enrollment</h2>
               {enrollmentLoading ? <p className="text-sm text-slate-600">Loading enrollments...</p> : enrollmentError ? (

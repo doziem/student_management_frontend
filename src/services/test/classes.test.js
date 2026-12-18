@@ -3,9 +3,9 @@ import { mock, test } from "node:test";
 import { createClass } from "../classes.js";
 import { apiUrl } from "../request.js";
 
-test("uses the local backend by default for authentication URLs", () => {
-  assert.equal(apiUrl("/auth/login"), "http://localhost:3000/auth/login");
-  assert.equal(apiUrl("/auth/register"), "http://localhost:3000/auth/register");
+test("uses the frontend API proxy for authentication URLs", () => {
+  assert.equal(apiUrl("/auth/login"), "/api/auth/login");
+  assert.equal(apiUrl("/auth/register"), "/api/auth/register");
 });
 
 test("creates a class with the admin token and backend fields", async (t) => {
@@ -28,7 +28,7 @@ test("creates a class with the admin token and backend fields", async (t) => {
     savedClass,
   );
   const [url, options] = fetchMock.mock.calls[0].arguments;
-  assert.equal(url, "http://localhost:3000/classes");
+  assert.equal(url, "/api/classes");
   assert.equal(options.method, "POST");
   assert.equal(options.headers.Authorization, "Bearer token");
   assert.deepEqual(JSON.parse(options.body), {

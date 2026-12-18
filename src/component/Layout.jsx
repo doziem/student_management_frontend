@@ -15,12 +15,12 @@ import { toast } from "react-toastify";
 import { parseSession } from "../auth/session.js";
 
 const navItems = [
-  { to: "/", label: "Dashboard", Icon: FiHome, end: true },
-  { to: "/class", label: "Class", Icon: FiUsers },
-  { to: "/subject", label: "Subject", Icon: FiBookOpen },
-  { to: "/result", label: "Result", Icon: FiAward },
-  { to: "/enrollment", label: "Enrollment", Icon: FiUsers },
-  { to: "/settings", label: "Settings", Icon: FiSettings },
+  { to: "/", label: "Dashboard", Icon: FiHome, end: true, roles: ["admin", "teacher", "student"] },
+  { to: "/class", label: "Class", Icon: FiUsers, roles: ["admin", "teacher", "student"] },
+  { to: "/subject", label: "Subject", Icon: FiBookOpen, roles: ["admin", "teacher", "student"] },
+  { to: "/result", label: "Result", Icon: FiAward, roles: ["admin", "teacher", "student"] },
+  { to: "/enrollment", label: "Enrollment", Icon: FiUsers, roles: ["admin", "student"] },
+  { to: "/settings", label: "Settings", Icon: FiSettings, roles: ["admin", "teacher", "student"] },
 ];
 
 const linkClass = ({ isActive }) =>
@@ -38,6 +38,8 @@ const Layout = () => {
       sessionStorage.getItem("authUser"),
     ),
   );
+  const visibleNavItems = navItems.filter(({ roles }) =>
+    session.user && roles.includes(session.user.role));
 
   useEffect(() => {
     if (!isAccountMenuOpen) return undefined;
@@ -96,7 +98,7 @@ const Layout = () => {
         </button>
         <div className="flex flex-col flex-1 overflow-y-auto">
           <nav className="flex-1 px-2 py-4 bg-gray-800">
-            {navItems.map(({ to, label, Icon, end }) => (
+            {visibleNavItems.map(({ to, label, Icon, end }) => (
               <NavLink
                 key={to}
                 to={to}
@@ -124,7 +126,7 @@ const Layout = () => {
               className="min-w-0 flex-[2] overflow-x-auto"
             >
               <div className="flex w-max min-w-full justify-center gap-1">
-                {navItems
+                {visibleNavItems
                   .filter(({ to }) => to !== "/settings")
                   .map(({ to, label, end }) => (
                     <NavLink

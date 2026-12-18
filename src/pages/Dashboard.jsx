@@ -18,6 +18,7 @@ const dashboards = {
       { title: "My classes", description: "Open the class page.", to: "/class", Icon: FiUsers },
       { title: "My subjects", description: "Open the subject page.", to: "/subject", Icon: FiBookOpen },
       { title: "My results", description: "Open the result page.", to: "/result", Icon: FiAward },
+      { title: "My enrollment", description: "Enroll in classes and subjects.", to: "/enrollment", Icon: FiUsers },
     ],
   },
   teacher: {
@@ -38,6 +39,7 @@ const dashboards = {
       { title: "Classes", description: "Open the class page.", to: "/class", Icon: FiUsers },
       { title: "Subjects", description: "Open the subject page.", to: "/subject", Icon: FiBookOpen },
       { title: "Results", description: "Open the result page.", to: "/result", Icon: FiAward },
+      { title: "Enrollment", description: "Manage student enrollments.", to: "/enrollment", Icon: FiUsers },
     ],
   },
 };
