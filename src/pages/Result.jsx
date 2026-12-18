@@ -145,6 +145,8 @@ function Result() {
             {canManageResults && (
               <div className="flex flex-wrap justify-center gap-2">
                 <Link to="/result/new" className={buttonClass}>Create result</Link>
+                <Link to="/result/new?type=test" className={buttonClass}>Create test</Link>
+                <Link to="/result/new?type=exam" className={buttonClass}>Create exam</Link>
                 <Link to="/assignment/new" className={buttonClass}>Create assignment</Link>
               </div>
             )}
@@ -155,6 +157,8 @@ function Result() {
         {canManageResults && (
           <div className="mt-6 flex flex-wrap gap-2">
             <Link to="/result/new" className={buttonClass}>Create result</Link>
+            <Link to="/result/new?type=test" className={buttonClass}>Create test</Link>
+            <Link to="/result/new?type=exam" className={buttonClass}>Create exam</Link>
             <Link to="/assignment/new" className={buttonClass}>Create assignment</Link>
           </div>
         )}

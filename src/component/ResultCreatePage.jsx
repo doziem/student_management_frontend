@@ -5,10 +5,11 @@ import { getResultOptions, saveResult } from "../services/results.js";
 import ResultForm from "./ResultForm.jsx";
 import ResultRequestError from "./ResultRequestError.jsx";
 
-export default function ResultCreatePage({ assignment = false }) {
+export default function ResultCreatePage({ assignment = false, initialExamType = "" }) {
   const { user, invalid } = useOutletContext();
   const navigate = useNavigate();
-  const initialExamType = assignment ? "assignment" : "";
+  const selectedExamType = assignment ? "assignment" : initialExamType;
+  const pageLabel = assignment ? "assignment" : selectedExamType || "result";
   const [options, setOptions] = useState(null);
   const [optionsError, setOptionsError] = useState(null);
   const [reload, setReload] = useState(0);
@@ -47,7 +48,7 @@ export default function ResultCreatePage({ assignment = false }) {
 
   return (
     <div className="mx-auto max-w-3xl text-slate-900">
-      <h1 className="text-xl font-bold sm:text-2xl">Create {assignment ? "assignment" : "result"}</h1>
+      <h1 className="text-xl font-bold sm:text-2xl">Create {pageLabel}</h1>
       {!user || !canCreate ? (
         <div className="mt-4">
           <p role={invalid ? "alert" : undefined} className="text-sm text-slate-600">
@@ -66,7 +67,7 @@ export default function ResultCreatePage({ assignment = false }) {
             </div>
           ) : options === null ? <p className="mt-4 text-sm text-slate-600">Loading result options...</p> : (
             <ResultForm key={formVersion} options={options} editing={null}
-              initialExamType={initialExamType} showCancel busy={busy} saving={busy}
+              initialExamType={selectedExamType} showCancel busy={busy} saving={busy}
               onSave={handleSave} onCancel={() => navigate("/result")} role={user.role} />
           )}
           <Link to="/result" className="mt-4 inline-block text-sm font-semibold text-indigo-600">View results</Link>

@@ -6,5 +6,10 @@ export default function CreateResult() {
   if (searchParams.get("type") === "assignment") {
     return <Navigate to="/assignment/new" replace />;
   }
-  return <ResultCreatePage />;
+  const type = searchParams.get("type");
+  return (
+    <ResultCreatePage
+      initialExamType={type === "test" || type === "exam" ? type : ""}
+    />
+  );
 }
