@@ -69,7 +69,7 @@ const Layout = () => {
 
   return (
     <div className="flex min-h-screen bg-slate-100">
-      <div className="w-16 shrink-0" />
+      <div className="hidden w-16 shrink-0 md:block" />
       {isExpanded && (
         <button
           type="button"
