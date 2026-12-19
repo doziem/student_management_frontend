@@ -76,6 +76,7 @@ test("fetches every class page for dropdown workflows", async (t) => {
       },
     }));
   });
+
   t.after(() => fetchMock.mock.restore());
 
   assert.deepEqual(
@@ -84,6 +85,29 @@ test("fetches every class page for dropdown workflows", async (t) => {
   );
   assert.equal(
     fetchMock.mock.calls[1].arguments[0],
+    apiUrl("/classes?page=2&limit=20"),
+  );
+});
+
+test("uses a numeric page when the shared resource page lists classes", async (t) => {
+  const fetchMock = mock.method(
+    globalThis,
+    "fetch",
+    async () => new Response(JSON.stringify({
+      classes: [],
+      pagination: {
+        page: 2,
+        limit: 20,
+        total: 0,
+        totalPages: 0,
+      },
+    })),
+  );
+  t.after(() => fetchMock.mock.restore());
+
+  await getClasses("token", undefined, 2);
+  assert.equal(
+    fetchMock.mock.calls[0].arguments[0],
     apiUrl("/classes?page=2&limit=20"),
   );
 });

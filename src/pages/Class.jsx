@@ -11,7 +11,8 @@ const config = {
   detailPlaceholder: "e.g. 2026/2027",
   nameMaxLength: 50,
   detailMaxLength: 9,
-  list: getClasses,
+  list: (token, signal, _term, page) =>
+    getClasses(token, signal, page),
   create: createClass,
   update: updateClass,
   remove: deleteClass,
