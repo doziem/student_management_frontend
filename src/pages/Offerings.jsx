@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link, useOutletContext } from "react-router-dom";
 import { getClassSubjects } from "../services/assignments.js";
 import { getClasses } from "../services/classes.js";
 import PageError from "../component/PageError.jsx";
@@ -10,12 +11,14 @@ const terms = [
 ];
 
 export default function Offerings() {
+  const { user, invalid } = useOutletContext();
   const [offerings, setOfferings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [reload, setReload] = useState(0);
 
   useEffect(() => {
+    if (!user) return undefined;
     const controller = new AbortController();
     const token = sessionStorage.getItem("authToken");
     getClasses(token, controller.signal)
@@ -37,7 +40,23 @@ export default function Offerings() {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [reload]);
+  }, [reload, user]);
+
+  if (!user) {
+    return (
+      <div className="mx-auto max-w-3xl text-slate-900">
+        <h1 className="text-xl font-bold sm:text-2xl">Class and subject offerings</h1>
+        <p role={invalid ? "alert" : undefined} className="mt-4 text-sm text-slate-600">
+          {invalid
+            ? "Your saved session is invalid. Sign in again."
+            : "Sign in to view class and subject offerings."}
+        </p>
+        <Link to="/login" className="mt-3 inline-block text-sm font-semibold text-indigo-600">
+          Sign in
+        </Link>
+      </div>
+    );
+  }
 
   if (error) {
     return (

@@ -29,7 +29,12 @@ const navItems = [
     end: true,
     roles: ["admin", "teacher", "student"],
   },
-  { to: "/offerings", label: "Offerings", Icon: FiBookOpen, isPublic: true },
+  {
+    to: "/offerings",
+    label: "Offerings",
+    Icon: FiBookOpen,
+    roles: ["admin", "teacher", "student"],
+  },
   {
     to: "/class",
     label: "Class",
@@ -81,8 +86,7 @@ const Layout = () => {
     ),
   );
   const visibleNavItems = navItems.filter(
-    ({ roles, isPublic }) =>
-      isPublic || (session.user && roles.includes(session.user.role)),
+    ({ roles }) => session.user && roles.includes(session.user.role),
   );
   const searchQuery =
     searchState.pathname === location.pathname ? searchState.query : "";
