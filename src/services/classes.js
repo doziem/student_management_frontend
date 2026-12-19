@@ -1,4 +1,10 @@
-import { recordFrom, recordsFrom, request } from "./request.js";
+import {
+  fetchAllPages,
+  pagedRecordsFrom,
+  recordFrom,
+  request,
+  withPagination,
+} from "./request.js";
 
 const isClass = (value) =>
   value && Number.isSafeInteger(value.id) && value.id > 0 &&
@@ -6,8 +12,16 @@ const isClass = (value) =>
   (value.form_teacher_id === null ||
     (Number.isSafeInteger(value.form_teacher_id) && value.form_teacher_id > 0));
 
-export async function getClasses(token, signal) {
-  return recordsFrom(await request("/classes", { token, signal }), "classes", isClass);
+export async function getClasses(token, signal, page = 1, limit = 20) {
+  return pagedRecordsFrom(
+    await request(withPagination("/classes", page, limit), { token, signal }),
+    "classes",
+    isClass,
+  );
+}
+
+export async function getAllClasses(token, signal) {
+  return fetchAllPages((page) => getClasses(token, signal, page));
 }
 
 export async function createClass(token, name, academicYear) {

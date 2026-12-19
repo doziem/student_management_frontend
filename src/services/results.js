@@ -1,4 +1,10 @@
-import { recordFrom, recordsFrom, request } from "./request.js";
+import {
+  fetchAllPages,
+  pagedRecordsFrom,
+  recordFrom,
+  request,
+  withPagination,
+} from "./request.js";
 
 const isResult = (value) =>
   value && Number.isSafeInteger(value.id) && value.id > 0 &&
@@ -21,12 +27,27 @@ const isOption = (value) =>
     typeof value[key] === "string") &&
   ["first", "second", "third"].includes(value.term);
 
-export async function getResults(token, signal) {
-  return recordsFrom(await request("/results", { token, signal }), "results", isResult);
+export async function getResults(token, signal, page = 1, limit = 20) {
+  return pagedRecordsFrom(
+    await request(withPagination("/results", page, limit), { token, signal }),
+    "results",
+    isResult,
+  );
 }
 
-export async function getResultOptions(token, signal) {
-  return recordsFrom(await request("/results/options", { token, signal }), "options", isOption);
+export async function getResultOptions(token, signal, page = 1, limit = 20) {
+  return pagedRecordsFrom(
+    await request(
+      withPagination("/results/options", page, limit),
+      { token, signal },
+    ),
+    "options",
+    isOption,
+  );
+}
+
+export async function getAllResultOptions(token, signal) {
+  return fetchAllPages((page) => getResultOptions(token, signal, page));
 }
 
 export async function saveResult(token, data, id) {

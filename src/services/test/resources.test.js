@@ -1,6 +1,11 @@
 import { strict as assert } from "node:assert";
 import { mock, test } from "node:test";
-import { deleteClass, getClasses, updateClass } from "../classes.js";
+import {
+  deleteClass,
+  getAllClasses,
+  getClasses,
+  updateClass,
+} from "../classes.js";
 import {
   createSubject,
   deleteSubject,
@@ -8,6 +13,8 @@ import {
   updateSubject,
 } from "../subjects.js";
 import { apiUrl, HttpError } from "../request.js";
+
+const pagination = { page: 1, limit: 20, total: 1, totalPages: 1 };
 
 test("loads classes and subjects with authentication", async (t) => {
   const classRecord = {
@@ -23,16 +30,16 @@ test("loads classes and subjects with authentication", async (t) => {
     async (url) =>
       new Response(
         JSON.stringify(
-          url === apiUrl("/classes")
-            ? { classes: [classRecord] }
-            : { subjects: [subject] },
+          url === apiUrl("/classes?page=1&limit=20")
+            ? { classes: [classRecord], pagination }
+            : { subjects: [subject], pagination },
         ),
       ),
   );
   t.after(() => fetchMock.mock.restore());
 
-  assert.deepEqual(await getClasses("token"), [classRecord]);
-  assert.deepEqual(await getSubjects("token"), [subject]);
+  assert.deepEqual((await getClasses("token")).records, [classRecord]);
+  assert.deepEqual((await getSubjects("token")).records, [subject]);
   assert.equal(
     fetchMock.mock.calls[0].arguments[1].headers.Authorization,
     "Bearer token",
@@ -41,11 +48,44 @@ test("loads classes and subjects with authentication", async (t) => {
 
 test("requests subjects for the selected term", async (t) => {
   const fetchMock = mock.method(globalThis, "fetch", async () =>
-    new Response(JSON.stringify({ subjects: [] })),
+    new Response(JSON.stringify({ subjects: [], pagination })),
   );
   t.after(() => fetchMock.mock.restore());
-  assert.deepEqual(await getSubjects("token", undefined, "second"), []);
-  assert.equal(fetchMock.mock.calls[0].arguments[0], apiUrl("/subjects?term=second"));
+  assert.deepEqual((await getSubjects("token", undefined, "second")).records, []);
+  assert.equal(
+    fetchMock.mock.calls[0].arguments[0],
+    apiUrl("/subjects?term=second&page=1&limit=20"),
+  );
+});
+
+test("fetches every class page for dropdown workflows", async (t) => {
+  const fetchMock = mock.method(globalThis, "fetch", async (url) => {
+    const page = url.includes("page=2") ? 2 : 1;
+    return new Response(JSON.stringify({
+      classes: [{
+        id: page,
+        name: `Class ${page}`,
+        academic_year: "2026/2027",
+        form_teacher_id: null,
+      }],
+      pagination: {
+        page,
+        limit: 20,
+        total: 2,
+        totalPages: 2,
+      },
+    }));
+  });
+  t.after(() => fetchMock.mock.restore());
+
+  assert.deepEqual(
+    (await getAllClasses("token")).map((item) => item.id),
+    [1, 2],
+  );
+  assert.equal(
+    fetchMock.mock.calls[1].arguments[0],
+    apiUrl("/classes?page=2&limit=20"),
+  );
 });
 
 test("updates a class without removing its form teacher", async (t) => {
@@ -151,6 +191,7 @@ test("rejects malformed lists and failed deletes", async (t) => {
       new Response(
         JSON.stringify({
           classes: [{ id: 1, name: "A", academic_year: "2026/2027" }],
+          pagination,
         }),
       ),
   );

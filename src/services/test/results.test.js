@@ -3,6 +3,8 @@ import { mock, test } from "node:test";
 import { deleteResult, getResultOptions, getResults, saveResult } from "../results.js";
 import { apiUrl } from "../request.js";
 
+const pagination = { page: 1, limit: 20, total: 1, totalPages: 1 };
+
 test("loads scoped results with the session token", async (t) => {
   const result = {
     id: 1,
@@ -22,11 +24,11 @@ test("loads scoped results with the session token", async (t) => {
   const fetchMock = mock.method(
     globalThis,
     "fetch",
-    async () => new Response(JSON.stringify({ results: [result] })),
+    async () => new Response(JSON.stringify({ results: [result], pagination })),
   );
   t.after(() => fetchMock.mock.restore());
-  assert.deepEqual(await getResults("token"), [result]);
-  assert.equal(fetchMock.mock.calls[0].arguments[0], apiUrl("/results"));
+  assert.deepEqual((await getResults("token")).records, [result]);
+  assert.equal(fetchMock.mock.calls[0].arguments[0], apiUrl("/results?page=1&limit=20"));
   assert.equal(
     fetchMock.mock.calls[0].arguments[1].headers.Authorization,
     "Bearer token",
@@ -45,10 +47,10 @@ test("loads scoped result options and sends teacher result changes", async (t) =
     term: "first", exam_type: "exam", score: 80, max_score: 100, remarks: null,
   };
   const fetchMock = mock.method(globalThis, "fetch", async () =>
-    new Response(JSON.stringify({ options: [option] })));
+    new Response(JSON.stringify({ options: [option], pagination })));
   t.after(() => fetchMock.mock.restore());
-  assert.deepEqual(await getResultOptions("token"), [option]);
-  assert.equal(fetchMock.mock.calls[0].arguments[0], apiUrl("/results/options"));
+  assert.deepEqual((await getResultOptions("token")).records, [option]);
+  assert.equal(fetchMock.mock.calls[0].arguments[0], apiUrl("/results/options?page=1&limit=20"));
   fetchMock.mock.mockImplementation(async () => new Response(JSON.stringify({ result }), { status: 201 }));
   const body = { enrollment_id: 1, subject_id: 3, term: "first", exam_type: "exam", score: 80, max_score: 100, remarks: null };
   assert.deepEqual(await saveResult("token", body), result);
@@ -68,7 +70,10 @@ test("reports invalid or unauthorized results responses", async (t) => {
   const fetchMock = mock.method(
     globalThis,
     "fetch",
-    async () => new Response(JSON.stringify({ results: [{ id: 1 }] })),
+    async () => new Response(JSON.stringify({
+      results: [{ id: 1 }],
+      pagination,
+    })),
   );
   t.after(() => fetchMock.mock.restore());
   await assert.rejects(getResults("token"), /invalid results list/);

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useOutletContext } from "react-router-dom";
 import { toast } from "react-toastify";
-import { getResultOptions, saveResult } from "../services/results.js";
+import { getAllResultOptions, saveResult } from "../services/results.js";
 import ResultForm from "./ResultForm.jsx";
 import ResultRequestError from "./ResultRequestError.jsx";
 
@@ -21,7 +21,7 @@ export default function ResultCreatePage({ assignment = false, initialExamType =
   useEffect(() => {
     if (!canCreate) return undefined;
     const controller = new AbortController();
-    getResultOptions(sessionStorage.getItem("authToken"), controller.signal)
+    getAllResultOptions(sessionStorage.getItem("authToken"), controller.signal)
       .then((items) => { setOptions(items); setOptionsError(null); })
       .catch((requestError) => {
         if (!controller.signal.aborted) {

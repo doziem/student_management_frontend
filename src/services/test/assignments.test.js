@@ -7,6 +7,8 @@ import {
 } from "../assignments.js";
 import { apiUrl } from "../request.js";
 
+const pagination = { page: 1, limit: 20, total: 1, totalPages: 1 };
+
 test("loads teachers and a class's existing subject assignments", async (t) => {
   const teacher = {
     id: 2,
@@ -29,16 +31,19 @@ test("loads teachers and a class's existing subject assignments", async (t) => {
     async (url) =>
       new Response(
         JSON.stringify(
-          url === apiUrl("/teachers")
-            ? { teachers: [teacher] }
-            : { assignments: [assignment] },
+          url === apiUrl("/teachers?page=1&limit=20")
+            ? { teachers: [teacher], pagination }
+            : { assignments: [assignment], pagination },
         ),
       ),
   );
   t.after(() => fetchMock.mock.restore());
-  assert.deepEqual(await getTeachers("token"), [teacher]);
-  assert.deepEqual(await getClassSubjects("token", 1), [assignment]);
-  assert.equal(fetchMock.mock.calls[1].arguments[0], apiUrl("/classes/1/subjects"));
+  assert.deepEqual((await getTeachers("token")).records, [teacher]);
+  assert.deepEqual((await getClassSubjects("token", 1)).records, [assignment]);
+  assert.equal(
+    fetchMock.mock.calls[1].arguments[0],
+    apiUrl("/classes/1/subjects?page=1&limit=20"),
+  );
 });
 
 test("saves a class-subject-teacher assignment and surfaces failures", async (t) => {
@@ -67,13 +72,19 @@ test("rejects malformed teacher and assignment lists", async (t) => {
   const fetchMock = mock.method(
     globalThis,
     "fetch",
-    async () => new Response(JSON.stringify({ teachers: [{ id: 1 }] })),
+    async () => new Response(JSON.stringify({
+      teachers: [{ id: 1 }],
+      pagination,
+    })),
   );
   t.after(() => fetchMock.mock.restore());
   await assert.rejects(getTeachers("token"), /invalid teachers list/);
   fetchMock.mock.mockImplementation(
     async () =>
-      new Response(JSON.stringify({ assignments: [{ subject_id: 1 }] })),
+      new Response(JSON.stringify({
+        assignments: [{ subject_id: 1 }],
+        pagination,
+      })),
   );
   await assert.rejects(
     getClassSubjects("token", 1),

@@ -4,6 +4,7 @@ import { toast } from "react-toastify";
 import { HttpError } from "../services/request.js";
 import NotFoundState from "./NotFoundState.jsx";
 import PageError from "./PageError.jsx";
+import Pagination from "./Pagination.jsx";
 
 const inputClass =
   "mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100";
@@ -28,6 +29,8 @@ export default function ResourcePage({ config, createOnly = false }) {
   const [loading, setLoading] = useState(!createOnly);
   const [loadError, setLoadError] = useState(null);
   const [reload, setReload] = useState(0);
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState(null);
   const [filterTerm, setFilterTerm] = useState("");
   const [formTerm, setFormTerm] = useState("");
   const [error, setError] = useState("");
@@ -40,9 +43,10 @@ export default function ResourcePage({ config, createOnly = false }) {
     if (!user || createOnly) return undefined;
     const controller = new AbortController();
     config
-      .list(sessionStorage.getItem("authToken"), controller.signal, filterTerm)
-      .then((items) => {
+      .list(sessionStorage.getItem("authToken"), controller.signal, filterTerm, page)
+      .then(({ records: items, pagination: metadata }) => {
         setRecords(items);
+        setPagination(metadata);
         setLoadError(null);
       })
       .catch((requestError) => {
@@ -55,7 +59,7 @@ export default function ResourcePage({ config, createOnly = false }) {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [config, user, reload, createOnly, filterTerm]);
+  }, [config, user, reload, createOnly, filterTerm, page]);
 
   function resetForm() {
     setEditing(null);
@@ -81,18 +85,19 @@ export default function ResourcePage({ config, createOnly = false }) {
     setBusy(true);
     try {
       const token = sessionStorage.getItem("authToken");
-      const saved = editing
-        ? config.termField
-          ? await config.update(token, editing, trimmedName, trimmedDetail, formTerm)
-          : await config.update(token, editing, trimmedName, trimmedDetail)
-        : config.termField
-          ? await config.create(token, trimmedName, trimmedDetail, formTerm)
-          : await config.create(token, trimmedName, trimmedDetail);
-      setRecords((items) =>
-        editing
-          ? items.map((item) => (item.id === editing.id ? saved : item))
-          : [...items, saved],
-      );
+      if (editing) {
+        if (config.termField) {
+          await config.update(token, editing, trimmedName, trimmedDetail, formTerm);
+        } else {
+          await config.update(token, editing, trimmedName, trimmedDetail);
+        }
+      } else if (config.termField) {
+        await config.create(token, trimmedName, trimmedDetail, formTerm);
+      } else {
+        await config.create(token, trimmedName, trimmedDetail);
+      }
+      setLoading(true);
+      setReload((value) => value + 1);
       toast.success(`${config.label} ${editing ? "updated" : "created"} successfully.`);
       resetForm();
     } catch (requestError) {
@@ -119,7 +124,8 @@ export default function ResourcePage({ config, createOnly = false }) {
     setBusy(true);
     try {
       await config.remove(sessionStorage.getItem("authToken"), record.id);
-      setRecords((items) => items.filter((item) => item.id !== record.id));
+      setLoading(true);
+      setReload((value) => value + 1);
       if (editing?.id === record.id) resetForm();
       toast.success(`${config.label} deleted successfully.`);
     } catch (requestError) {
@@ -201,6 +207,7 @@ export default function ResourcePage({ config, createOnly = false }) {
             value={filterTerm}
             onChange={(event) => {
               setFilterTerm(event.target.value);
+              setPage(1);
               setLoading(true);
               setError("");
               resetForm();
@@ -411,6 +418,16 @@ export default function ResourcePage({ config, createOnly = false }) {
                 ))}
               </ul>
             </section>
+          )}
+          {!createOnly && (
+            <Pagination
+              pagination={pagination}
+              disabled={loading}
+              onPageChange={(nextPage) => {
+                setPage(nextPage);
+                setLoading(true);
+              }}
+            />
           )}
         </>
       )}

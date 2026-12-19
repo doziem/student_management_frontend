@@ -1,9 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import { toast } from "react-toastify";
-import { assignSubject, getClassSubjects, getTeachers } from "../services/assignments.js";
-import { getClasses } from "../services/classes.js";
-import { getSubjects } from "../services/subjects.js";
+import {
+  assignSubject,
+  getAllClassSubjects,
+  getAllTeachers,
+} from "../services/assignments.js";
+import { getAllClasses } from "../services/classes.js";
+import { getAllSubjects } from "../services/subjects.js";
 
 const selectClass =
   "mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100";
@@ -29,9 +33,9 @@ function AssignSubject() {
     const controller = new AbortController();
     const token = sessionStorage.getItem("authToken");
     Promise.all([
-      getClasses(token, controller.signal),
-      getSubjects(token, controller.signal),
-      getTeachers(token, controller.signal),
+      getAllClasses(token, controller.signal),
+      getAllSubjects(token, controller.signal),
+      getAllTeachers(token, controller.signal),
     ])
       .then(([classes, subjects, teachers]) => {
         setData({ classes, subjects, teachers });
@@ -49,7 +53,7 @@ function AssignSubject() {
   useEffect(() => {
     if (user?.role !== "admin" || !classId) return undefined;
     const controller = new AbortController();
-    getClassSubjects(sessionStorage.getItem("authToken"), Number(classId), controller.signal)
+    getAllClassSubjects(sessionStorage.getItem("authToken"), Number(classId), controller.signal)
       .then((items) => {
         setAssignments(items);
         setAssignmentError("");

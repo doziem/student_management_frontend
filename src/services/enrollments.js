@@ -1,4 +1,10 @@
-import { recordFrom, recordsFrom, request } from "./request.js";
+import {
+  fetchAllPages,
+  pagedRecordsFrom,
+  recordFrom,
+  request,
+  withPagination,
+} from "./request.js";
 
 const isStudent = (value) =>
   value && Number.isSafeInteger(value.id) && value.id > 0 &&
@@ -16,12 +22,32 @@ const isEnrolledSubject = (value) =>
   ["first", "second", "third"].includes(value.term) &&
   typeof value.subject_name === "string" && typeof value.subject_code === "string";
 
-export async function getStudents(token, signal) {
-  return recordsFrom(await request("/students", { token, signal }), "students", isStudent);
+export async function getStudents(token, signal, page = 1, limit = 20) {
+  return pagedRecordsFrom(
+    await request(withPagination("/students", page, limit), { token, signal }),
+    "students",
+    isStudent,
+  );
 }
 
-export async function getEnrollments(token, studentId, signal) {
-  return recordsFrom(await request(`/students/${studentId}/enrollments`, { token, signal }), "enrollments", isEnrollment);
+export async function getAllStudents(token, signal) {
+  return fetchAllPages((page) => getStudents(token, signal, page));
+}
+
+export async function getEnrollments(token, studentId, signal, page = 1, limit = 20) {
+  return pagedRecordsFrom(
+    await request(
+      withPagination(`/students/${studentId}/enrollments`, page, limit),
+      { token, signal },
+    ),
+    "enrollments",
+    isEnrollment,
+  );
+}
+
+export async function getAllEnrollments(token, studentId, signal) {
+  return fetchAllPages((page) =>
+    getEnrollments(token, studentId, signal, page));
 }
 
 export async function enrollClass(token, studentId, classId) {
@@ -30,11 +56,43 @@ export async function enrollClass(token, studentId, classId) {
   }), "enrollment", (value) => value && Number.isSafeInteger(value.id) && value.id > 0);
 }
 
-export async function getEnrolledSubjects(token, studentId, enrollmentId, signal) {
-  return recordsFrom(
-    await request(`/students/${studentId}/enrollments/${enrollmentId}/subjects`, { token, signal }),
+export async function getEnrolledSubjects(token, studentId, enrollmentId, signal, page = 1, limit = 20) {
+  return pagedRecordsFrom(
+    await request(
+      withPagination(
+        `/students/${studentId}/enrollments/${enrollmentId}/subjects`,
+        page,
+        limit,
+      ),
+      { token, signal },
+    ),
     "subjects", isEnrolledSubject,
   );
+}
+
+export async function getAllEnrolledSubjects(token, studentId, enrollmentId, signal) {
+  return fetchAllPages((page) =>
+    getEnrolledSubjects(token, studentId, enrollmentId, signal, page));
+}
+
+export async function getAvailableSubjects(token, studentId, enrollmentId, signal, page = 1, limit = 20) {
+  return pagedRecordsFrom(
+    await request(
+      withPagination(
+        `/students/${studentId}/enrollments/${enrollmentId}/available-subjects`,
+        page,
+        limit,
+      ),
+      { token, signal },
+    ),
+    "subjects",
+    isEnrolledSubject,
+  );
+}
+
+export async function getAllAvailableSubjects(token, studentId, enrollmentId, signal) {
+  return fetchAllPages((page) =>
+    getAvailableSubjects(token, studentId, enrollmentId, signal, page));
 }
 
 export async function enrollSubject(token, studentId, enrollmentId, subjectId, term) {

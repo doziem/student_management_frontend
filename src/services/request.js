@@ -73,3 +73,43 @@ export function recordsFrom(result, key, isValid) {
   }
   return records;
 }
+
+export function pagedRecordsFrom(result, key, isValid) {
+  const records = result?.[key];
+  const pagination = result?.pagination;
+  if (!Array.isArray(records) || !records.every(isValid)) {
+    throw new Error(`The server returned an invalid ${key} list.`);
+  }
+  if (
+    !pagination ||
+    !Number.isSafeInteger(pagination.page) ||
+    pagination.page < 1 ||
+    !Number.isSafeInteger(pagination.limit) ||
+    pagination.limit < 1 ||
+    !Number.isSafeInteger(pagination.total) ||
+    pagination.total < 0 ||
+    !Number.isSafeInteger(pagination.totalPages) ||
+    pagination.totalPages < 0
+  ) {
+    throw new Error("The server returned invalid pagination metadata.");
+  }
+  return { records, pagination };
+}
+
+export function withPagination(path, page, limit) {
+  const separator = path.includes("?") ? "&" : "?";
+  return `${path}${separator}page=${page}&limit=${limit}`;
+}
+
+export async function fetchAllPages(getPage) {
+  const records = [];
+  let page = 1;
+  let totalPages;
+  do {
+    const result = await getPage(page);
+    records.push(...result.records);
+    totalPages = result.pagination.totalPages;
+    page += 1;
+  } while (page <= totalPages);
+  return records;
+}

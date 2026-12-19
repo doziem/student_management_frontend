@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useOutletContext } from "react-router-dom";
-import { getClassSubjects } from "../services/assignments.js";
+import { getAllClassSubjects } from "../services/assignments.js";
 import { getClasses } from "../services/classes.js";
 import PageError from "../component/PageError.jsx";
+import Pagination from "../component/Pagination.jsx";
 import { HttpError } from "../services/request.js";
 
 const terms = [
@@ -18,16 +19,19 @@ export default function Offerings() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [reload, setReload] = useState(0);
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState(null);
 
   useEffect(() => {
     if (!user) return undefined;
     const controller = new AbortController();
     const token = sessionStorage.getItem("authToken");
-    getClasses(token, controller.signal)
-      .then(async (classes) => {
+    getClasses(token, controller.signal, page)
+      .then(async ({ records: classes, pagination: metadata }) => {
+        setPagination(metadata);
         const assignments = await Promise.all(
           classes.map((item) =>
-            getClassSubjects(token, item.id, controller.signal)),
+            getAllClassSubjects(token, item.id, controller.signal)),
         );
         setOfferings(classes.map((item, index) => ({
           classItem: item,
@@ -53,7 +57,7 @@ export default function Offerings() {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [reload, user, navigate]);
+  }, [reload, user, navigate, page]);
 
   if (!user) {
     return (
@@ -98,6 +102,7 @@ export default function Offerings() {
       ) : offerings.length === 0 ? (
         <p className="mt-6 text-sm text-slate-600">No classes are available.</p>
       ) : (
+        <>
         <div className="mt-6 overflow-x-auto rounded-2xl border border-slate-200 bg-white">
           <table className="w-full min-w-[760px] border-collapse text-left">
             <thead className="bg-slate-50 text-sm text-slate-700">
@@ -146,6 +151,15 @@ export default function Offerings() {
             </tbody>
           </table>
         </div>
+        <Pagination
+          pagination={pagination}
+          disabled={loading}
+          onPageChange={(nextPage) => {
+            setPage(nextPage);
+            setLoading(true);
+          }}
+        />
+        </>
       )}
     </div>
   );

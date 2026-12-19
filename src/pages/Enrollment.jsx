@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import { toast } from "react-toastify";
-import { getClassSubjects } from "../services/assignments.js";
-import { getClasses } from "../services/classes.js";
+import { getAllClasses } from "../services/classes.js";
 import {
-  enrollClass, enrollSubject, getEnrolledSubjects, getEnrollments, getStudents,
+  enrollClass, enrollSubject, getAllAvailableSubjects,
+  getAllEnrolledSubjects,
+  getAllEnrollments, getAllStudents,
 } from "../services/enrollments.js";
 
 const selectClass = "mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100";
@@ -47,9 +48,9 @@ export default function Enrollment() {
     const controller = new AbortController();
     const token = sessionStorage.getItem("authToken");
     const load = isAdmin
-      ? Promise.all([getStudents(token, controller.signal), getClasses(token, controller.signal)])
+      ? Promise.all([getAllStudents(token, controller.signal), getAllClasses(token, controller.signal)])
         .then(([students, classes]) => ({ students, classes }))
-      : getClasses(token, controller.signal).then((classes) => ({ students: [], classes }));
+      : getAllClasses(token, controller.signal).then((classes) => ({ students: [], classes }));
     load
       .then((items) => { setData(items); setLoadError(""); })
       .catch((requestError) => {
@@ -64,7 +65,7 @@ export default function Enrollment() {
   useEffect(() => {
     if ((!isAdmin && !isStudent) || !currentStudentId) return undefined;
     const controller = new AbortController();
-    getEnrollments(sessionStorage.getItem("authToken"), currentStudentId, controller.signal)
+    getAllEnrollments(sessionStorage.getItem("authToken"), currentStudentId, controller.signal)
       .then((items) => { setEnrollments(items); setEnrollmentError(""); })
       .catch((requestError) => {
         if (!controller.signal.aborted) {
@@ -81,8 +82,8 @@ export default function Enrollment() {
     const controller = new AbortController();
     const token = sessionStorage.getItem("authToken");
     Promise.all([
-      getClassSubjects(token, selectedEnrollment.class_id, controller.signal),
-      getEnrolledSubjects(token, currentStudentId, selectedEnrollment.id, controller.signal),
+      getAllAvailableSubjects(token, currentStudentId, selectedEnrollment.id, controller.signal),
+      getAllEnrolledSubjects(token, currentStudentId, selectedEnrollment.id, controller.signal),
     ])
       .then(([available, enrolled]) => { setAssignments(available); setSubjects(enrolled); setSubjectError(""); })
       .catch((requestError) => {

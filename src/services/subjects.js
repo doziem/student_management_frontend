@@ -1,4 +1,10 @@
-import { recordFrom, recordsFrom, request } from "./request.js";
+import {
+  fetchAllPages,
+  pagedRecordsFrom,
+  recordFrom,
+  request,
+  withPagination,
+} from "./request.js";
 
 const terms = ["first", "second", "third"];
 const isTerm = (term) => terms.includes(term);
@@ -8,9 +14,18 @@ const isSubject = (value) =>
   typeof value.name === "string" && typeof value.code === "string" &&
   (value.term === undefined || isTerm(value.term));
 
-export async function getSubjects(token, signal, term) {
-  const path = term ? `/subjects?term=${encodeURIComponent(term)}` : "/subjects";
-  return recordsFrom(await request(path, { token, signal }), "subjects", isSubject);
+export async function getSubjects(token, signal, term, page = 1, limit = 20) {
+  const termQuery = term ? `?term=${encodeURIComponent(term)}` : "";
+  const path = withPagination(`/subjects${termQuery}`, page, limit);
+  return pagedRecordsFrom(
+    await request(path, { token, signal }),
+    "subjects",
+    isSubject,
+  );
+}
+
+export async function getAllSubjects(token, signal, term) {
+  return fetchAllPages((page) => getSubjects(token, signal, term, page));
 }
 
 export async function createSubject(token, name, code, term) {

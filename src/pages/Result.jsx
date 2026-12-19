@@ -5,7 +5,13 @@ import NotFoundState from "../component/NotFoundState.jsx";
 import PageError from "../component/PageError.jsx";
 import ResultForm from "../component/ResultForm.jsx";
 import ResultRequestError from "../component/ResultRequestError.jsx";
-import { deleteResult, getResultOptions, getResults, saveResult } from "../services/results.js";
+import Pagination from "../component/Pagination.jsx";
+import {
+  deleteResult,
+  getAllResultOptions,
+  getResults,
+  saveResult,
+} from "../services/results.js";
 
 const buttonClass = "rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60";
 
@@ -21,6 +27,8 @@ function Result() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [reload, setReload] = useState(0);
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState(null);
   const [options, setOptions] = useState(null);
   const [optionsError, setOptionsError] = useState(null);
   const [optionsReload, setOptionsReload] = useState(0);
@@ -33,9 +41,10 @@ function Result() {
   useEffect(() => {
     if (!user) return undefined;
     const controller = new AbortController();
-    getResults(sessionStorage.getItem("authToken"), controller.signal)
-      .then((items) => {
-        setResults(items);
+    getResults(sessionStorage.getItem("authToken"), controller.signal, page)
+      .then(({ records, pagination: metadata }) => {
+        setResults(records);
+        setPagination(metadata);
         setError(null);
       })
       .catch((requestError) => {
@@ -48,12 +57,12 @@ function Result() {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [user, reload]);
+  }, [user, reload, page]);
 
   useEffect(() => {
     if (!canManageResults) return undefined;
     const controller = new AbortController();
-    getResultOptions(sessionStorage.getItem("authToken"), controller.signal)
+    getAllResultOptions(sessionStorage.getItem("authToken"), controller.signal)
       .then((items) => { setOptions(items); setOptionsError(null); })
       .catch((requestError) => {
         if (!controller.signal.aborted) {
@@ -84,7 +93,8 @@ function Result() {
     setBusy(true); setActionError(null);
     try {
       await deleteResult(sessionStorage.getItem("authToken"), result.id);
-      setResults((items) => items.filter((item) => item.id !== result.id));
+      setLoading(true);
+      setReload((value) => value + 1);
       if (editing?.id === result.id) setEditing(null);
       toast.success("Result deleted successfully.");
     } catch (requestError) {
@@ -190,6 +200,14 @@ function Result() {
             </li>
           ))}
         </ul>
+        <Pagination
+          pagination={pagination}
+          disabled={loading}
+          onPageChange={(nextPage) => {
+            setPage(nextPage);
+            setLoading(true);
+          }}
+        />
         </>
       )}
     </div>
