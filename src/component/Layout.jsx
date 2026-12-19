@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, NavLink, Outlet } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   FiAward,
   FiBookOpen,
@@ -32,7 +32,10 @@ const linkClass = ({ isActive }) =>
 const Layout = () => {
   const [isExpanded, setIsExpanded] = useState(false);
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
+  const [searchState, setSearchState] = useState({ query: "", pathname: "" });
   const accountMenuRef = useRef(null);
+  const navigate = useNavigate();
+  const location = useLocation();
   const [session, setSession] = useState(() =>
     parseSession(
       sessionStorage.getItem("authToken"),
@@ -41,8 +44,16 @@ const Layout = () => {
   );
   const visibleNavItems = navItems.filter(({ roles }) =>
     session.user && roles.includes(session.user.role));
+  const searchQuery = searchState.pathname === location.pathname
+    ? searchState.query
+    : "";
   const settingsNavItem = visibleNavItems.find(({ to }) => to === "/settings");
   const mainNavItems = visibleNavItems.filter(({ to }) => to !== "/settings");
+  const normalizedSearch = searchQuery.trim().toLowerCase();
+  const searchResults = normalizedSearch
+    ? visibleNavItems.filter(({ label }) =>
+        label.toLowerCase().includes(normalizedSearch))
+    : [];
 
   useEffect(() => {
     if (!isAccountMenuOpen) return undefined;
@@ -239,14 +250,62 @@ const Layout = () => {
               )}
             </div>
           </div>
-          <div className="flex items-center">
+          <form
+            className="relative flex items-center"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (searchResults.length > 0) {
+                navigate(searchResults[0].to);
+                setSearchState({ query: "", pathname: location.pathname });
+              }
+            }}
+          >
             <input
-              aria-label="Search"
+              aria-label="Search navigation"
+              aria-controls="navigation-search-results"
+              aria-expanded={Boolean(normalizedSearch)}
               className="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm outline-none focus:border-indigo-400 focus:bg-white focus:ring-2 focus:ring-indigo-100 sm:px-4"
-              type="text"
-              placeholder="Search"
+              type="search"
+              placeholder="Search navigation"
+              value={searchQuery}
+              disabled={!session.user}
+              onChange={(event) => setSearchState({
+                query: event.target.value,
+                pathname: location.pathname,
+              })}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") {
+                  setSearchState({ query: "", pathname: location.pathname });
+                }
+              }}
             />
-          </div>
+            {normalizedSearch && (
+              <div
+                id="navigation-search-results"
+                role="listbox"
+                aria-label="Navigation search results"
+                className="absolute left-0 right-0 top-full z-50 mt-1 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-lg"
+              >
+                {searchResults.length > 0 ? searchResults.map(({ to, label }) => (
+                  <button
+                    key={to}
+                    type="button"
+                    role="option"
+                    aria-selected={false}
+                    onClick={() => {
+                      navigate(to);
+                      setSearchState({ query: "", pathname: location.pathname });
+                    }}
+                    className="block w-full rounded-lg px-3 py-2 text-left text-sm text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
+                  >
+                    {label}
+                  </button>
+                )) : (
+                  <p className="px-3 py-2 text-sm text-slate-500">No navigation pages found.</p>
+                )}
+              </div>
+            )}
+          </form>
         </header>
         <main className="flex-1 p-4 sm:p-6">
           <Outlet context={session} />
