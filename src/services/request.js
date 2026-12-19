@@ -12,13 +12,18 @@ export class HttpError extends Error {
   }
 }
 
-export async function request(path, { token, method = "GET", body, signal }) {
-  if (!token) throw new Error("Your session has expired. Sign in again.");
+export async function request(
+  path,
+  { token, method = "GET", body, signal, requireAuth = true },
+) {
+  if (requireAuth && !token) {
+    throw new Error("Your session has expired. Sign in again.");
+  }
 
   const response = await fetch(apiUrl(path), {
     method,
     headers: {
-      Authorization: `Bearer ${token}`,
+      ...(token && { Authorization: `Bearer ${token}` }),
       ...(body && { "Content-Type": "application/json" }),
     },
     ...(body && { body: JSON.stringify(body) }),

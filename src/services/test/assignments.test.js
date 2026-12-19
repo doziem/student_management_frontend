@@ -3,6 +3,7 @@ import { mock, test } from "node:test";
 import {
   assignSubject,
   getClassSubjects,
+  getPublicClassSubjects,
   getTeachers,
 } from "../assignments.js";
 import { apiUrl } from "../request.js";
@@ -79,4 +80,26 @@ test("rejects malformed teacher and assignment lists", async (t) => {
     getClassSubjects("token", 1),
     /invalid assignments list/,
   );
+});
+
+test("loads public class subjects without an authorization header", async (t) => {
+  const assignment = {
+    subject_id: 3,
+    subject_name: "Math",
+    subject_code: "MTH",
+    term: "first",
+    teacher_id: null,
+    teacher_first_name: null,
+    teacher_last_name: null,
+  };
+  const fetchMock = mock.method(
+    globalThis,
+    "fetch",
+    async () =>
+      new Response(JSON.stringify({ assignments: [assignment] })),
+  );
+  t.after(() => fetchMock.mock.restore());
+
+  assert.deepEqual(await getPublicClassSubjects(1), [assignment]);
+  assert.equal(fetchMock.mock.calls[0].arguments[1].headers.Authorization, undefined);
 });

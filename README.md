@@ -28,6 +28,9 @@ subjects, and results for subjects they teach. The backend must be updated and
 deployed with this frontend to enforce these restrictions.
 Admins can create, edit and delete classes and subjects on their respective pages.
 Subject creation and editing require a term, which the backend must persist and return.
+The public `/offerings` page lists every class and its subjects by term without
+requiring sign-in. The backend must allow unauthenticated reads from the class
+and class-subject endpoints for this page to load.
 Admins can also open the creation pages directly at `/class/new` and
 `/subject/new`. Creation requires the corresponding backend endpoint to be
 available. Admins can assign a subject and an active teacher to a class at

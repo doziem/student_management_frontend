@@ -16,6 +16,7 @@ import { toast } from "react-toastify";
 import { parseSession } from "../auth/session.js";
 
 const navItems = [
+  { to: "/offerings", label: "Offerings", Icon: FiBookOpen, isPublic: true },
   { to: "/", label: "Dashboard", Icon: FiHome, end: true, roles: ["admin", "teacher", "student"] },
   { to: "/class", label: "Class", Icon: FiUsers, roles: ["admin", "teacher", "student"] },
   { to: "/subject", label: "Subject", Icon: FiBookOpen, roles: ["admin", "teacher", "student"] },
@@ -42,8 +43,8 @@ const Layout = () => {
       sessionStorage.getItem("authUser"),
     ),
   );
-  const visibleNavItems = navItems.filter(({ roles }) =>
-    session.user && roles.includes(session.user.role));
+  const visibleNavItems = navItems.filter(({ roles, isPublic }) =>
+    isPublic || (session.user && roles.includes(session.user.role)));
   const searchQuery = searchState.pathname === location.pathname
     ? searchState.query
     : "";
@@ -268,7 +269,6 @@ const Layout = () => {
               type="search"
               placeholder="Search navigation"
               value={searchQuery}
-              disabled={!session.user}
               onChange={(event) => setSearchState({
                 query: event.target.value,
                 pathname: location.pathname,

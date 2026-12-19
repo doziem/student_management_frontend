@@ -15,6 +15,7 @@ import Profile from "./pages/Profile.jsx";
 import Settings from "./pages/Settings.jsx";
 import Enrollment from "./pages/Enrollment.jsx";
 import Auth from "./pages/Auth.jsx";
+import Offerings from "./pages/Offerings.jsx";
 
 function App() {
   return (
@@ -27,6 +28,7 @@ function App() {
         />
         <Route element={<Layout />}>
           <Route index element={<Dashboard />} />
+          <Route path="offerings" element={<Offerings />} />
           <Route path="class" element={<Class />} />
           <Route path="class/new" element={<CreateClasses />} />
           <Route path="subject" element={<Subject />} />
