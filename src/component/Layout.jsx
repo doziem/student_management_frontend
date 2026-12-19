@@ -125,13 +125,13 @@ const Layout = () => {
         <button
           type="button"
           aria-label="Collapse navigation menu"
-          className="fixed inset-0 z-20 bg-black/50 md:hidden"
+          className="fixed inset-0 z-[9998] bg-black/50 md:hidden"
           onClick={() => setIsExpanded(false)}
         />
       )}
       <aside
         id="main-navigation"
-        className={`fixed inset-y-0 left-0 z-30 flex w-56 flex-col bg-slate-950 transition-[width,transform] md:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-[9999] flex w-56 flex-col bg-slate-950 transition-[width,transform] md:translate-x-0 ${
           isExpanded ? "translate-x-0" : "-translate-x-full md:w-16"
         }`}
         aria-label="Main navigation"
@@ -256,7 +256,7 @@ const Layout = () => {
                 <div
                   role="menu"
                   aria-label="Account options"
-                  className="absolute right-0 top-full z-40 mt-1 min-w-40 rounded-md border border-gray-200 bg-white p-1 shadow-lg"
+                  className="absolute right-0 top-full z-[10000] mt-1 min-w-40 rounded-md border border-gray-200 bg-white p-1 shadow-lg"
                 >
                   <Link
                     role="menuitem"
@@ -342,7 +342,7 @@ const Layout = () => {
                 id="navigation-search-results"
                 role="listbox"
                 aria-label="Navigation search results"
-                className="absolute left-0 right-0 top-full z-50 mt-1 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-lg"
+                className="absolute left-0 right-0 top-full z-[10000] mt-1 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-lg"
               >
                 {searchResults.length > 0 ? (
                   searchResults.map(({ to, label }) => (

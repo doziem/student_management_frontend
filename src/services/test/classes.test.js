@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import { mock, test } from "node:test";
-import { createClass, getPublicClasses } from "../classes.js";
+import { createClass } from "../classes.js";
 import { apiUrl } from "../request.js";
 
 test("uses the frontend API proxy for authentication URLs", () => {
@@ -66,23 +66,4 @@ test("requires a token before sending a request", async () => {
     createClass(null, "JSS 1A", "2026/2027"),
     /Sign in again/,
   );
-});
-
-test("loads public classes without an authorization header", async (t) => {
-  const publicClass = {
-    id: 1,
-    name: "JSS 1A",
-    academic_year: "2026/2027",
-    form_teacher_id: null,
-  };
-  const fetchMock = mock.method(
-    globalThis,
-    "fetch",
-    async () =>
-      new Response(JSON.stringify({ classes: [publicClass] })),
-  );
-  t.after(() => fetchMock.mock.restore());
-
-  assert.deepEqual(await getPublicClasses(), [publicClass]);
-  assert.equal(fetchMock.mock.calls[0].arguments[1].headers.Authorization, undefined);
 });

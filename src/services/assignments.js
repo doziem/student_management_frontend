@@ -25,17 +25,6 @@ export async function getClassSubjects(token, classId, signal) {
   );
 }
 
-export async function getPublicClassSubjects(classId, signal) {
-  return recordsFrom(
-    await request(`/classes/${classId}/subjects`, {
-      signal,
-      requireAuth: false,
-    }),
-    "assignments",
-    isAssignment,
-  );
-}
-
 export async function assignSubject(token, classId, subjectId, teacherId, term) {
   await request(`/classes/${classId}/subjects/${subjectId}`, {
     token,

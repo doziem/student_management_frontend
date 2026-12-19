@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { getPublicClassSubjects } from "../services/assignments.js";
-import { getPublicClasses } from "../services/classes.js";
+import { getClassSubjects } from "../services/assignments.js";
+import { getClasses } from "../services/classes.js";
 import PageError from "../component/PageError.jsx";
 
 const terms = [
@@ -17,11 +17,12 @@ export default function Offerings() {
 
   useEffect(() => {
     const controller = new AbortController();
-    getPublicClasses(controller.signal)
+    const token = sessionStorage.getItem("authToken");
+    getClasses(token, controller.signal)
       .then(async (classes) => {
         const assignments = await Promise.all(
           classes.map((item) =>
-            getPublicClassSubjects(item.id, controller.signal)),
+            getClassSubjects(token, item.id, controller.signal)),
         );
         setOfferings(classes.map((item, index) => ({
           classItem: item,

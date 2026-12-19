@@ -10,14 +10,6 @@ export async function getClasses(token, signal) {
   return recordsFrom(await request("/classes", { token, signal }), "classes", isClass);
 }
 
-export async function getPublicClasses(signal) {
-  return recordsFrom(
-    await request("/classes", { signal, requireAuth: false }),
-    "classes",
-    isClass,
-  );
-}
-
 export async function createClass(token, name, academicYear) {
   return recordFrom(await request("/classes", {
     token,
