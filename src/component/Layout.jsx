@@ -7,6 +7,7 @@ import {
   FiChevronLeft,
   FiChevronRight,
   FiHome,
+  FiMenu,
   FiSettings,
   FiUser,
   FiUsers,
@@ -24,7 +25,7 @@ const navItems = [
 ];
 
 const linkClass = ({ isActive }) =>
-  `flex items-center px-3 py-2.5 mt-2 rounded-xl text-slate-300 hover:bg-white/10 hover:text-white ${
+  `flex items-center px-3 py-2.5 rounded-xl text-slate-300 hover:bg-white/10 hover:text-white ${
     isActive ? "bg-indigo-500/20 text-cyan-300" : ""
   }`;
 
@@ -40,6 +41,8 @@ const Layout = () => {
   );
   const visibleNavItems = navItems.filter(({ roles }) =>
     session.user && roles.includes(session.user.role));
+  const settingsNavItem = visibleNavItems.find(({ to }) => to === "/settings");
+  const mainNavItems = visibleNavItems.filter(({ to }) => to !== "/settings");
 
   useEffect(() => {
     if (!isAccountMenuOpen) return undefined;
@@ -77,14 +80,15 @@ const Layout = () => {
       )}
       <aside
         id="main-navigation"
-        className={`fixed inset-y-0 left-0 z-30 flex flex-col bg-slate-950 transition-[width] ${
-          isExpanded ? "w-56" : "w-16"
+        className={`fixed inset-y-0 left-0 z-30 flex w-56 flex-col bg-slate-950 transition-[width,transform] md:translate-x-0 ${
+          isExpanded ? "translate-x-0" : "-translate-x-full md:w-16"
         }`}
         aria-label="Main navigation"
       >
         <button
           type="button"
           aria-label={isExpanded ? "Collapse navigation menu" : "Expand navigation menu"}
+          title={isExpanded ? "Collapse navigation menu" : "Expand navigation menu"}
           aria-expanded={isExpanded}
           aria-controls="main-navigation"
           onClick={() => setIsExpanded((expanded) => !expanded)}
@@ -93,12 +97,12 @@ const Layout = () => {
           {isExpanded ? (
             <FiChevronLeft aria-hidden="true" className="h-6 w-6" />
           ) : (
-            <FiChevronRight aria-hidden="true" className="h-6 w-6" />
+            <FiChevronRight aria-hidden="true" className="hidden h-6 w-6 md:block" />
           )}
         </button>
-        <div className="flex flex-col flex-1 overflow-y-auto">
-          <nav className="flex-1 px-2 py-4">
-            {visibleNavItems.map(({ to, label, Icon, end }) => (
+        <div className="flex flex-1 flex-col overflow-y-auto">
+          <nav className="flex flex-1 flex-col px-2 py-4">
+            {mainNavItems.map(({ to, label, Icon, end }) => (
               <NavLink
                 key={to}
                 to={to}
@@ -106,12 +110,25 @@ const Layout = () => {
                 title={label}
                 aria-label={label}
                 onClick={() => setIsExpanded(false)}
-                className={linkClass}
+                className={({ isActive }) => `${linkClass({ isActive })} mt-2`}
               >
                 <Icon className="h-6 w-6 shrink-0" />
                 {isExpanded && <span className="ml-3 truncate">{label}</span>}
               </NavLink>
             ))}
+            {settingsNavItem && (
+              <NavLink
+                to={settingsNavItem.to}
+                end={settingsNavItem.end}
+                title={settingsNavItem.label}
+                aria-label={settingsNavItem.label}
+                onClick={() => setIsExpanded(false)}
+                className={({ isActive }) => `${linkClass({ isActive })} mt-auto`}
+              >
+                <settingsNavItem.Icon aria-hidden="true" className="h-6 w-6 shrink-0" />
+                {isExpanded && <span className="ml-3 truncate">{settingsNavItem.label}</span>}
+              </NavLink>
+            )}
           </nav>
         </div>
       </aside>
@@ -120,15 +137,24 @@ const Layout = () => {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="shrink-0 border-b border-slate-200/80 bg-white/90 px-3 py-3 backdrop-blur sm:px-4">
           <div className="flex items-center gap-2 pb-2">
-            <div aria-hidden="true" className="flex-1" />
+            <button
+              type="button"
+              aria-label="Open navigation menu"
+              title="Open navigation menu"
+              aria-controls="main-navigation"
+              aria-expanded={isExpanded}
+              onClick={() => setIsExpanded(true)}
+              className="inline-flex shrink-0 items-center justify-center rounded-md p-2 text-gray-700 hover:bg-gray-100 md:hidden"
+            >
+              <FiMenu aria-hidden="true" className="h-6 w-6" />
+            </button>
+            <div aria-hidden="true" className="hidden flex-1 md:block" />
             <nav
               aria-label="Primary navigation"
-              className="min-w-0 flex-[2] overflow-x-auto"
+              className="hidden min-w-0 flex-[2] overflow-x-auto md:block"
             >
               <div className="flex w-max min-w-full justify-center gap-1">
-                {visibleNavItems
-                  .filter(({ to }) => to !== "/settings")
-                  .map(({ to, label, end }) => (
+                {mainNavItems.map(({ to, label, end }) => (
                     <NavLink
                       key={to}
                       to={to}
