@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { Link, useOutletContext } from "react-router-dom";
+import { Link, useNavigate, useOutletContext } from "react-router-dom";
 import { getClassSubjects } from "../services/assignments.js";
 import { getClasses } from "../services/classes.js";
 import PageError from "../component/PageError.jsx";
+import { HttpError } from "../services/request.js";
 
 const terms = [
   { value: "first", label: "First term" },
@@ -12,6 +13,7 @@ const terms = [
 
 export default function Offerings() {
   const { user, invalid } = useOutletContext();
+  const navigate = useNavigate();
   const [offerings, setOfferings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -34,13 +36,24 @@ export default function Offerings() {
         setError(null);
       })
       .catch((requestError) => {
-        if (!controller.signal.aborted) setError(requestError);
+        if (controller.signal.aborted) return;
+        if (
+          requestError instanceof HttpError &&
+          requestError.status === 401 &&
+          /token expired/i.test(requestError.message)
+        ) {
+          sessionStorage.removeItem("authToken");
+          sessionStorage.removeItem("authUser");
+          navigate("/login", { replace: true });
+          return;
+        }
+        setError(requestError);
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [reload, user]);
+  }, [reload, user, navigate]);
 
   if (!user) {
     return (

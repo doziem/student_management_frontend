@@ -35,8 +35,12 @@ export default function ResultCreatePage({ assignment = false, initialExamType =
   async function handleSave(data) {
     setBusy(true); setError(null);
     try {
-      await saveResult(sessionStorage.getItem("authToken"), data);
-      toast.success("Result recorded successfully.");
+      const records = Array.isArray(data) ? data : [data];
+      await Promise.all(records.map((record) =>
+        saveResult(sessionStorage.getItem("authToken"), record)));
+      toast.success(records.length > 1
+        ? `${pageLabel} recorded for ${records.length} students.`
+        : `${pageLabel} recorded successfully.`);
       setFormVersion((value) => value + 1);
     } catch (requestError) {
       setError(requestError);

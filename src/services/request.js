@@ -43,6 +43,13 @@ export async function request(path, { token, method = "GET", body, signal }) {
       cause: error,
     });
   }
+  if (
+    result?.success === false &&
+    typeof result.message === "string" &&
+    /token expired/i.test(result.message)
+  ) {
+    throw new HttpError(result.message, 401);
+  }
   if (!response.ok) {
     throw new HttpError(
       result?.message || `Request failed (HTTP ${response.status}).`,

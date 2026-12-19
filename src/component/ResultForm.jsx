@@ -16,39 +16,56 @@ export default function ResultForm({ options, editing, initialExamType, showCanc
   const [maxScore, setMaxScore] = useState(editing ? String(editing.max_score) : "100");
   const [remarks, setRemarks] = useState(editing?.remarks || "");
   const [validationError, setValidationError] = useState("");
+  const classWide = !editing && Boolean(initialExamType);
 
   const classes = [...new Map(options.map((item) => [item.class_id, item])).values()];
   const subjects = [...new Map(options.filter((item) =>
     item.class_id === Number(classId) && item.term === term).map((item) => [item.subject_id, item])).values()];
   const students = options.filter((item) =>
     item.class_id === Number(classId) && item.term === term && item.subject_id === Number(subjectId));
+  const classStudents = [...new Map(options.filter((item) =>
+    item.class_id === Number(classId) && item.term === term).map((item) =>
+    [item.enrollment_id, item])).values()];
 
   function submit(event) {
     event.preventDefault();
-    const selected = students.some((item) => item.enrollment_id === Number(enrollmentId));
+    const selected = classWide
+      ? classStudents.length > 0
+      : students.some((item) => item.enrollment_id === Number(enrollmentId));
     const numericScore = Number(score);
     const numericMax = Number(maxScore);
-    if (!selected || !["assignment", "test", "exam"].includes(examType) ||
+    if (!selected || !subjectId || !["assignment", "test", "exam"].includes(examType) ||
         score.trim() === "" || maxScore.trim() === "" || !Number.isFinite(numericScore) ||
         !Number.isFinite(numericMax) || numericScore < 0 || numericMax <= 0 ||
         numericScore > numericMax || numericMax > 999.99) {
-      const message = "Select an assigned student and enter a valid score no greater than the maximum.";
+      const message = classWide
+        ? "Select a class and term with enrolled students, then enter a valid score no greater than the maximum."
+        : "Select an assigned student and enter a valid score no greater than the maximum.";
       setValidationError(message);
       toast.error(message);
       return;
     }
     setValidationError("");
-    onSave({
-      enrollment_id: Number(enrollmentId), subject_id: Number(subjectId), term,
-      exam_type: examType, score: numericScore, max_score: numericMax, remarks: remarks.trim() || null,
-    });
+    const payload = {
+      subject_id: Number(subjectId), term,
+      exam_type: examType, score: numericScore, max_score: numericMax,
+      remarks: remarks.trim() || null,
+    };
+    onSave(classWide
+      ? classStudents.map((item) => ({
+          ...payload,
+          enrollment_id: item.enrollment_id,
+        }))
+      : { ...payload, enrollment_id: Number(enrollmentId) });
   }
 
   return (
     <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6">
       <h2 className="text-lg font-semibold">{editing ? "Edit result" : "Record a result"}</h2>
       <p className="mt-2 text-sm text-slate-600">
-        {role === "teacher"
+        {classWide
+          ? "The score will be recorded for every student enrolled in the selected class and term."
+          : role === "teacher"
           ? "Choose a student enrolled in a class and subject assigned to you for the selected term."
           : "Choose any student enrolled in the selected class, subject and term."}
       </p>
@@ -85,12 +102,14 @@ export default function ResultForm({ options, editing, initialExamType, showCanc
           </select>
         </label>
         {term && !subjects.length && <p className="text-sm text-slate-600">No enrolled students are available for this class and term.</p>}
-        <label className="block text-sm font-medium text-slate-700">Student
-          <select className={fieldClass} value={enrollmentId} required disabled={busy || Boolean(editing) || !subjectId} onChange={(event) => setEnrollmentId(event.target.value)}>
-            <option value="">Select a student</option>
-            {students.map((item) => <option key={item.enrollment_id} value={item.enrollment_id}>{item.student_first_name} {item.student_last_name} ({item.admission_no})</option>)}
-          </select>
-        </label>
+        {!classWide && (
+          <label className="block text-sm font-medium text-slate-700">Student
+            <select className={fieldClass} value={enrollmentId} required disabled={busy || Boolean(editing) || !subjectId} onChange={(event) => setEnrollmentId(event.target.value)}>
+              <option value="">Select a student</option>
+              {students.map((item) => <option key={item.enrollment_id} value={item.enrollment_id}>{item.student_first_name} {item.student_last_name} ({item.admission_no})</option>)}
+            </select>
+          </label>
+        )}
         <label className="block text-sm font-medium text-slate-700">Exam type
           <select className={fieldClass} value={examType} required disabled={busy || Boolean(editing) || Boolean(initialExamType)} onChange={(event) => setExamType(event.target.value)}>
             <option value="">Select a type</option><option value="assignment">Assignment</option><option value="test">Test</option><option value="exam">Exam</option>
@@ -108,7 +127,7 @@ export default function ResultForm({ options, editing, initialExamType, showCanc
           <textarea className={fieldClass} maxLength={255} value={remarks} disabled={busy} onChange={(event) => setRemarks(event.target.value)} />
         </label>
         <div className="flex gap-2">
-          <button type="submit" className={buttonClass} disabled={busy || !enrollmentId || !options.length}>{saving ? "Saving..." : editing ? "Save changes" : "Record result"}</button>
+          <button type="submit" className={buttonClass} disabled={busy || (!classWide && !enrollmentId) || !options.length}>{saving ? "Saving..." : editing ? "Save changes" : classWide ? "Record for class" : "Record result"}</button>
           {showCancel && <button type="button" className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold" disabled={busy} onClick={onCancel}>Cancel</button>}
         </div>
       </form>

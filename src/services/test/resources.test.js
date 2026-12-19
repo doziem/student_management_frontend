@@ -181,3 +181,23 @@ test("preserves HTTP 404 for JSON and HTML error responses", async (t) => {
   );
   await assert.rejects(getSubjects("token"), isNotFound);
 });
+
+test("maps an expired token response to authentication failure", async (t) => {
+  const fetchMock = mock.method(
+    globalThis,
+    "fetch",
+    async () =>
+      new Response(
+        JSON.stringify({ success: false, message: "Token expired" }),
+      ),
+  );
+  t.after(() => fetchMock.mock.restore());
+
+  await assert.rejects(
+    getClasses("token"),
+    (error) =>
+      error instanceof HttpError &&
+      error.status === 401 &&
+      error.message === "Token expired",
+  );
+});

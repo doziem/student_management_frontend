@@ -41,7 +41,9 @@ on the Enrollment page. A student can have one active class per academic year;
 subjects must be assigned to that class and term before enrollment. Students see
 only their own enrolled subjects and results, including historical records.
 Existing subject access is preserved by the enrollment migration.
-Admins and teachers can create test, exam and general result records. Teachers
+Admins and teachers can create test, exam and assignment records for every
+student enrolled in a selected class and term. General result records remain
+individual and require a particular student and subject. Teachers
 can only choose students enrolled in subjects assigned to them for the selected
 class and term; admins can choose from all eligible student enrollments.
 The Results page links to `/result/new` for a general result,
