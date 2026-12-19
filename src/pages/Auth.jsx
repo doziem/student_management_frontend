@@ -105,11 +105,6 @@ export default function Auth({ mode }) {
                   <Field label="First name" name="first_name" autoComplete="given-name" required />
                   <Field label="Last name" name="last_name" autoComplete="family-name" required />
                 </div>
-                {role === "student" ? (
-                  <Field key="student" label="Admission number" name="admission_no" required />
-                ) : (
-                  <Field key="teacher" label="Staff number" name="staff_no" required />
-                )}
               </>
             )}
             <Field label="Email address" name="email" type="email" autoComplete="email" required />
