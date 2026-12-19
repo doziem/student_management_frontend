@@ -200,7 +200,7 @@ const Layout = () => {
 
       {/* Main content */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="shrink-0 border-b border-slate-200/80 bg-white/90 px-3 py-3 backdrop-blur sm:px-4">
+        <header className="relative z-[10001] shrink-0 border-b border-slate-200/80 bg-white/90 px-3 py-3 backdrop-blur sm:px-4">
           <div className="flex items-center gap-2 pb-2">
             <button
               type="button"
@@ -238,7 +238,7 @@ const Layout = () => {
               </div>
             </nav>
             <div
-              className="relative flex flex-1 justify-end"
+              className="relative z-[10001] flex flex-1 justify-end"
               ref={accountMenuRef}
             >
               <button
@@ -256,7 +256,7 @@ const Layout = () => {
                 <div
                   role="menu"
                   aria-label="Account options"
-                  className="absolute right-0 top-full z-[10000] mt-1 min-w-40 rounded-md border border-gray-200 bg-white p-1 shadow-lg"
+                  className="absolute right-0 top-full z-[10001] mt-1 min-w-40 rounded-md border border-gray-200 bg-white p-1 shadow-lg"
                 >
                   <Link
                     role="menuitem"
