@@ -2,8 +2,15 @@ import { Link } from "react-router-dom";
 import { FiAlertTriangle, FiArrowLeft, FiRefreshCw } from "react-icons/fi";
 import { HttpError } from "../services/request.js";
 
-export default function PageError({ error, title, description, onRetry }) {
-  const authenticationRequired = error instanceof HttpError && error.status === 401;
+export default function PageError({
+  error,
+  title,
+  description,
+  onRetry,
+  authRequired = true,
+}) {
+  const authenticationRequired =
+    authRequired && error instanceof HttpError && error.status === 401;
 
   return (
     <section className="mx-auto flex min-h-[60vh] max-w-3xl items-center justify-center text-slate-900">

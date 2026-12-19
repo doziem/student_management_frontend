@@ -44,6 +44,7 @@ export default function Offerings() {
         error={error}
         title="Class offerings are unavailable"
         description="We couldn't load the class and subject offerings right now. Check your connection and try again."
+        authRequired={false}
         onRetry={() => {
           setLoading(true);
           setError(null);

@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import {
+  Link,
+  NavLink,
+  Outlet,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
 import {
   FiAward,
   FiBookOpen,
@@ -16,13 +22,44 @@ import { toast } from "react-toastify";
 import { parseSession } from "../auth/session.js";
 
 const navItems = [
+  {
+    to: "/",
+    label: "Dashboard",
+    Icon: FiHome,
+    end: true,
+    roles: ["admin", "teacher", "student"],
+  },
   { to: "/offerings", label: "Offerings", Icon: FiBookOpen, isPublic: true },
-  { to: "/", label: "Dashboard", Icon: FiHome, end: true, roles: ["admin", "teacher", "student"] },
-  { to: "/class", label: "Class", Icon: FiUsers, roles: ["admin", "teacher", "student"] },
-  { to: "/subject", label: "Subject", Icon: FiBookOpen, roles: ["admin", "teacher", "student"] },
-  { to: "/result", label: "Result", Icon: FiAward, roles: ["admin", "teacher", "student"] },
-  { to: "/enrollment", label: "Enrollment", Icon: FiUsers, roles: ["admin", "student"] },
-  { to: "/settings", label: "Settings", Icon: FiSettings, roles: ["admin", "teacher", "student"] },
+  {
+    to: "/class",
+    label: "Class",
+    Icon: FiUsers,
+    roles: ["admin", "teacher", "student"],
+  },
+  {
+    to: "/subject",
+    label: "Subject",
+    Icon: FiBookOpen,
+    roles: ["admin", "teacher", "student"],
+  },
+  {
+    to: "/result",
+    label: "Result",
+    Icon: FiAward,
+    roles: ["admin", "teacher", "student"],
+  },
+  {
+    to: "/enrollment",
+    label: "Enrollment",
+    Icon: FiUsers,
+    roles: ["admin", "student"],
+  },
+  {
+    to: "/settings",
+    label: "Settings",
+    Icon: FiSettings,
+    roles: ["admin", "teacher", "student"],
+  },
 ];
 
 const linkClass = ({ isActive }) =>
@@ -43,17 +80,19 @@ const Layout = () => {
       sessionStorage.getItem("authUser"),
     ),
   );
-  const visibleNavItems = navItems.filter(({ roles, isPublic }) =>
-    isPublic || (session.user && roles.includes(session.user.role)));
-  const searchQuery = searchState.pathname === location.pathname
-    ? searchState.query
-    : "";
+  const visibleNavItems = navItems.filter(
+    ({ roles, isPublic }) =>
+      isPublic || (session.user && roles.includes(session.user.role)),
+  );
+  const searchQuery =
+    searchState.pathname === location.pathname ? searchState.query : "";
   const settingsNavItem = visibleNavItems.find(({ to }) => to === "/settings");
   const mainNavItems = visibleNavItems.filter(({ to }) => to !== "/settings");
   const normalizedSearch = searchQuery.trim().toLowerCase();
   const searchResults = normalizedSearch
     ? visibleNavItems.filter(({ label }) =>
-        label.toLowerCase().includes(normalizedSearch))
+        label.toLowerCase().includes(normalizedSearch),
+      )
     : [];
 
   useEffect(() => {
@@ -99,8 +138,12 @@ const Layout = () => {
       >
         <button
           type="button"
-          aria-label={isExpanded ? "Collapse navigation menu" : "Expand navigation menu"}
-          title={isExpanded ? "Collapse navigation menu" : "Expand navigation menu"}
+          aria-label={
+            isExpanded ? "Collapse navigation menu" : "Expand navigation menu"
+          }
+          title={
+            isExpanded ? "Collapse navigation menu" : "Expand navigation menu"
+          }
           aria-expanded={isExpanded}
           aria-controls="main-navigation"
           onClick={() => setIsExpanded((expanded) => !expanded)}
@@ -109,7 +152,10 @@ const Layout = () => {
           {isExpanded ? (
             <FiChevronLeft aria-hidden="true" className="h-6 w-6" />
           ) : (
-            <FiChevronRight aria-hidden="true" className="hidden h-6 w-6 md:block" />
+            <FiChevronRight
+              aria-hidden="true"
+              className="hidden h-6 w-6 md:block"
+            />
           )}
         </button>
         <div className="flex flex-1 flex-col overflow-y-auto">
@@ -135,10 +181,17 @@ const Layout = () => {
                 title={settingsNavItem.label}
                 aria-label={settingsNavItem.label}
                 onClick={() => setIsExpanded(false)}
-                className={({ isActive }) => `${linkClass({ isActive })} mt-auto`}
+                className={({ isActive }) =>
+                  `${linkClass({ isActive })} mt-auto`
+                }
               >
-                <settingsNavItem.Icon aria-hidden="true" className="h-6 w-6 shrink-0" />
-                {isExpanded && <span className="ml-3 truncate">{settingsNavItem.label}</span>}
+                <settingsNavItem.Icon
+                  aria-hidden="true"
+                  className="h-6 w-6 shrink-0"
+                />
+                {isExpanded && (
+                  <span className="ml-3 truncate">{settingsNavItem.label}</span>
+                )}
               </NavLink>
             )}
           </nav>
@@ -167,24 +220,27 @@ const Layout = () => {
             >
               <div className="flex w-max min-w-full justify-center gap-1">
                 {mainNavItems.map(({ to, label, end }) => (
-                    <NavLink
-                      key={to}
-                      to={to}
-                      end={end}
-                      className={({ isActive }) =>
-                        `shrink-0 rounded-md px-3 py-2 text-sm font-medium ${
-                          isActive
-                            ? "bg-indigo-50 text-indigo-700"
-                            : "text-gray-600 hover:bg-gray-100"
-                        }`
-                      }
-                    >
-                      {label}
-                    </NavLink>
-                  ))}
+                  <NavLink
+                    key={to}
+                    to={to}
+                    end={end}
+                    className={({ isActive }) =>
+                      `shrink-0 rounded-md px-3 py-2 text-sm font-medium ${
+                        isActive
+                          ? "bg-indigo-50 text-indigo-700"
+                          : "text-gray-600 hover:bg-gray-100"
+                      }`
+                    }
+                  >
+                    {label}
+                  </NavLink>
+                ))}
               </div>
             </nav>
-            <div className="relative flex flex-1 justify-end" ref={accountMenuRef}>
+            <div
+              className="relative flex flex-1 justify-end"
+              ref={accountMenuRef}
+            >
               <button
                 type="button"
                 aria-label="Open account menu"
@@ -269,10 +325,12 @@ const Layout = () => {
               type="search"
               placeholder="Search navigation"
               value={searchQuery}
-              onChange={(event) => setSearchState({
-                query: event.target.value,
-                pathname: location.pathname,
-              })}
+              onChange={(event) =>
+                setSearchState({
+                  query: event.target.value,
+                  pathname: location.pathname,
+                })
+              }
               onKeyDown={(event) => {
                 if (event.key === "Escape") {
                   setSearchState({ query: "", pathname: location.pathname });
@@ -286,22 +344,29 @@ const Layout = () => {
                 aria-label="Navigation search results"
                 className="absolute left-0 right-0 top-full z-50 mt-1 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-lg"
               >
-                {searchResults.length > 0 ? searchResults.map(({ to, label }) => (
-                  <button
-                    key={to}
-                    type="button"
-                    role="option"
-                    aria-selected={false}
-                    onClick={() => {
-                      navigate(to);
-                      setSearchState({ query: "", pathname: location.pathname });
-                    }}
-                    className="block w-full rounded-lg px-3 py-2 text-left text-sm text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
-                  >
-                    {label}
-                  </button>
-                )) : (
-                  <p className="px-3 py-2 text-sm text-slate-500">No navigation pages found.</p>
+                {searchResults.length > 0 ? (
+                  searchResults.map(({ to, label }) => (
+                    <button
+                      key={to}
+                      type="button"
+                      role="option"
+                      aria-selected={false}
+                      onClick={() => {
+                        navigate(to);
+                        setSearchState({
+                          query: "",
+                          pathname: location.pathname,
+                        });
+                      }}
+                      className="block w-full rounded-lg px-3 py-2 text-left text-sm text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
+                    >
+                      {label}
+                    </button>
+                  ))
+                ) : (
+                  <p className="px-3 py-2 text-sm text-slate-500">
+                    No navigation pages found.
+                  </p>
                 )}
               </div>
             )}
