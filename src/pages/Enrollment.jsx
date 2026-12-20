@@ -30,6 +30,9 @@ export default function Enrollment() {
   const [enrollmentLoading, setEnrollmentLoading] = useState(true);
   const [enrollmentError, setEnrollmentError] = useState("");
   const [enrollmentReload, setEnrollmentReload] = useState(0);
+  const [studentEnrollments, setStudentEnrollments] = useState([]);
+  const [studentEnrollmentsLoading, setStudentEnrollmentsLoading] = useState(true);
+  const [studentEnrollmentsError, setStudentEnrollmentsError] = useState("");
   const [assignments, setAssignments] = useState([]);
   const [subjects, setSubjects] = useState([]);
   const [subjectLoading, setSubjectLoading] = useState(false);
@@ -39,6 +42,7 @@ export default function Enrollment() {
   const [subjectId, setSubjectId] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [showClassEnrollmentForm, setShowClassEnrollmentForm] = useState(false);
   const currentStudentId = isAdmin ? Number(studentId) : getStudentId(user);
 
   const selectedEnrollment = enrollments.find((item) => item.id === Number(enrollmentId));
@@ -78,6 +82,30 @@ export default function Enrollment() {
   }, [isAdmin, isStudent, currentStudentId, enrollmentReload]);
 
   useEffect(() => {
+    if (!isAdmin || !data?.students.length) return undefined;
+    const controller = new AbortController();
+    const token = sessionStorage.getItem("authToken");
+    Promise.all(data.students.map(async (student) => ({
+      student,
+      enrollments: await getAllEnrollments(token, student.id, controller.signal),
+    })))
+      .then((items) => {
+        setStudentEnrollments(items.filter((item) => item.enrollments.length));
+        setStudentEnrollmentsError("");
+      })
+      .catch((requestError) => {
+        if (!controller.signal.aborted) {
+          setStudentEnrollmentsError(requestError.message);
+          toast.error(requestError.message);
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setStudentEnrollmentsLoading(false);
+      });
+    return () => controller.abort();
+  }, [isAdmin, data, enrollmentReload]);
+
+  useEffect(() => {
     if ((!isAdmin && !isStudent) || !currentStudentId || !selectedEnrollment) return undefined;
     const controller = new AbortController();
     const token = sessionStorage.getItem("authToken");
@@ -114,6 +142,8 @@ export default function Enrollment() {
       await enrollClass(sessionStorage.getItem("authToken"), currentStudentId, Number(classId));
       toast.success("Student enrolled in class successfully. Select the enrollment to add subjects.");
       setClassId(""); setEnrollmentId(""); setEnrollmentLoading(true);
+      setShowClassEnrollmentForm(false);
+      setStudentEnrollmentsLoading(true);
       setEnrollmentReload((value) => value + 1);
     } catch (requestError) {
       setError(requestError.message);
@@ -180,6 +210,54 @@ export default function Enrollment() {
               Your account does not include a student ID. Sign out and sign in again.
             </p>
           )}
+          {currentStudentId && (
+            <button
+              type="button"
+              className={buttonClass}
+              disabled={saving}
+              onClick={() => {
+                setShowClassEnrollmentForm((visible) => !visible);
+                setError("");
+              }}
+            >
+              {showClassEnrollmentForm
+                ? "Cancel enrollment"
+                : isAdmin
+                  ? "Enroll student"
+                  : "Enroll myself"}
+            </button>
+          )}
+          {isAdmin && (
+            <div className="border-t border-slate-200 pt-4">
+              <h2 className="font-semibold">Enrolled students</h2>
+              {studentEnrollmentsLoading ? (
+                <p className="mt-2 text-sm text-slate-600">Loading enrolled students...</p>
+              ) : studentEnrollmentsError ? (
+                <div>
+                  <p role="alert" className="mt-2 text-sm text-red-700">{studentEnrollmentsError}</p>
+                  <button type="button" className="mt-2 text-sm font-semibold text-indigo-600" onClick={() => {
+                    setStudentEnrollmentsLoading(true);
+                    setEnrollmentReload((value) => value + 1);
+                  }}>Retry loading enrolled students</button>
+                </div>
+              ) : studentEnrollments.length ? (
+                <ul className="mt-2 space-y-3 text-sm text-slate-700">
+                  {studentEnrollments.map(({ student, enrollments }) => (
+                    <li key={student.id} className="rounded-lg border border-slate-200 p-3">
+                      <p className="font-medium">{student.first_name} {student.last_name} ({student.admission_no})</p>
+                      <ul className="mt-2 space-y-1 text-slate-600">
+                        {enrollments.map((item) => (
+                          <li key={item.id}>{item.class_name} ({item.academic_year}) - <span className="capitalize">{item.status}</span></li>
+                        ))}
+                      </ul>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-2 text-sm text-slate-600">No students are enrolled in a class yet.</p>
+              )}
+            </div>
+          )}
           {isAdmin && (
             <>
               <label className="block text-sm font-medium text-slate-700">Student
@@ -195,19 +273,45 @@ export default function Enrollment() {
               {!data.students.length && <p className="text-sm text-slate-600">No active students are available.</p>}
             </>
           )}
-          <form onSubmit={handleClassEnrollment} className="space-y-4 border-t border-slate-200 pt-4">
-            <h2 className="font-semibold">Enroll in a class</h2>
-            <label className="block text-sm font-medium text-slate-700">Class
-              <select className={selectClass} value={classId} required disabled={saving} onChange={(event) => setClassId(event.target.value)}>
-                <option value="">Select a class</option>
-                {data.classes.map((item) => <option key={item.id} value={item.id}>{item.name} ({item.academic_year})</option>)}
-              </select>
-            </label>
-            {!data.classes.length && <p className="text-sm text-slate-600">No classes are available. <Link className="text-indigo-600" to="/class/new">Create a class</Link>.</p>}
-            <button type="submit" className={buttonClass} disabled={saving || !currentStudentId || !classId}>Enroll in class</button>
-          </form>
+          {showClassEnrollmentForm && (
+            <form onSubmit={handleClassEnrollment} className="space-y-4 border-t border-slate-200 pt-4">
+              <h2 className="font-semibold">Enroll in a class</h2>
+              <label className="block text-sm font-medium text-slate-700">Class
+                <select className={selectClass} value={classId} required disabled={saving} onChange={(event) => setClassId(event.target.value)}>
+                  <option value="">Select a class</option>
+                  {data.classes.map((item) => <option key={item.id} value={item.id}>{item.name} ({item.academic_year})</option>)}
+                </select>
+              </label>
+              {!data.classes.length && <p className="text-sm text-slate-600">No classes are available. <Link className="text-indigo-600" to="/class/new">Create a class</Link>.</p>}
+              <button type="submit" className={buttonClass} disabled={saving || !currentStudentId || !classId}>Enroll in class</button>
+            </form>
+          )}
           {currentStudentId && (
             <div className="space-y-4 border-t border-slate-200 pt-4">
+              <div>
+                <h2 className="font-semibold">Enrolled classes</h2>
+                {enrollmentLoading ? (
+                  <p className="mt-2 text-sm text-slate-600">Loading enrollments...</p>
+                ) : enrollmentError ? (
+                  <div>
+                    <p role="alert" className="mt-2 text-sm text-red-700">{enrollmentError}</p>
+                    <button type="button" className="mt-2 text-sm font-semibold text-indigo-600" onClick={() => {
+                      setEnrollmentLoading(true);
+                      setEnrollmentReload((value) => value + 1);
+                    }}>Retry loading enrollments</button>
+                  </div>
+                ) : enrollments.length ? (
+                  <ul className="mt-2 space-y-2 text-sm text-slate-700">
+                    {enrollments.map((item) => (
+                      <li key={item.id} className="rounded-lg border border-slate-200 px-3 py-2">
+                        {item.class_name} ({item.academic_year}) - <span className="capitalize">{item.status}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-2 text-sm text-slate-600">No class enrollments yet.</p>
+                )}
+              </div>
               <h2 className="font-semibold">Subject enrollment</h2>
               {enrollmentLoading ? <p className="text-sm text-slate-600">Loading enrollments...</p> : enrollmentError ? (
                 <div><p role="alert" className="text-sm text-red-700">{enrollmentError}</p>
