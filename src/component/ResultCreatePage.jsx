@@ -1,15 +1,16 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useOutletContext } from "react-router-dom";
 import { toast } from "react-toastify";
-import { getAllResultOptions, saveResult } from "../services/results.js";
+import {
+  getAllResultOptions,
+  saveResult,
+} from "../services/results.js";
 import ResultForm from "./ResultForm.jsx";
 import ResultRequestError from "./ResultRequestError.jsx";
 
-export default function ResultCreatePage({ assignment = false, initialExamType = "" }) {
+export default function ResultCreatePage() {
   const { user, invalid } = useOutletContext();
   const navigate = useNavigate();
-  const selectedExamType = assignment ? "assignment" : initialExamType;
-  const pageLabel = assignment ? "assignment" : selectedExamType || "result";
   const [options, setOptions] = useState(null);
   const [optionsError, setOptionsError] = useState(null);
   const [reload, setReload] = useState(0);
@@ -35,12 +36,8 @@ export default function ResultCreatePage({ assignment = false, initialExamType =
   async function handleSave(data) {
     setBusy(true); setError(null);
     try {
-      const records = Array.isArray(data) ? data : [data];
-      await Promise.all(records.map((record) =>
-        saveResult(sessionStorage.getItem("authToken"), record)));
-      toast.success(records.length > 1
-        ? `${pageLabel} recorded for ${records.length} students.`
-        : `${pageLabel} recorded successfully.`);
+      await saveResult(sessionStorage.getItem("authToken"), data);
+      toast.success("Combined result recorded successfully.");
       setFormVersion((value) => value + 1);
     } catch (requestError) {
       setError(requestError);
@@ -52,7 +49,7 @@ export default function ResultCreatePage({ assignment = false, initialExamType =
 
   return (
     <div className="mx-auto max-w-3xl text-slate-900">
-      <h1 className="text-xl font-bold sm:text-2xl">Create {pageLabel}</h1>
+      <h1 className="text-xl font-bold sm:text-2xl">Create combined result</h1>
       {!user || !canCreate ? (
         <div className="mt-4">
           <p role={invalid ? "alert" : undefined} className="text-sm text-slate-600">
@@ -71,7 +68,7 @@ export default function ResultCreatePage({ assignment = false, initialExamType =
             </div>
           ) : options === null ? <p className="mt-4 text-sm text-slate-600">Loading result options...</p> : (
             <ResultForm key={formVersion} options={options} editing={null}
-              initialExamType={selectedExamType} showCancel busy={busy} saving={busy}
+              showCancel busy={busy} saving={busy}
               onSave={handleSave} onCancel={() => navigate("/result")} role={user.role} />
           )}
           <Link to="/result" className="mt-4 inline-block text-sm font-semibold text-indigo-600">View results</Link>

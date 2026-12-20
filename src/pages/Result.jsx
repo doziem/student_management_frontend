@@ -9,7 +9,7 @@ import Pagination from "../component/Pagination.jsx";
 import {
   deleteResult,
   getAllResultOptions,
-  getResults,
+  getAllResults,
   saveResult,
 } from "../services/results.js";
 
@@ -28,7 +28,6 @@ function Result() {
   const [error, setError] = useState(null);
   const [reload, setReload] = useState(0);
   const [page, setPage] = useState(1);
-  const [pagination, setPagination] = useState(null);
   const [options, setOptions] = useState(null);
   const [optionsError, setOptionsError] = useState(null);
   const [optionsReload, setOptionsReload] = useState(0);
@@ -41,10 +40,9 @@ function Result() {
   useEffect(() => {
     if (!user) return undefined;
     const controller = new AbortController();
-    getResults(sessionStorage.getItem("authToken"), controller.signal, page)
-      .then(({ records, pagination: metadata }) => {
+    getAllResults(sessionStorage.getItem("authToken"), controller.signal)
+      .then((records) => {
         setResults(records);
-        setPagination(metadata);
         setError(null);
       })
       .catch((requestError) => {
@@ -57,7 +55,7 @@ function Result() {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [user, reload, page]);
+  }, [user, reload]);
 
   useEffect(() => {
     if (!canManageResults) return undefined;
@@ -76,8 +74,16 @@ function Result() {
   async function handleSave(data) {
     setBusy(true); setActionError(null);
     try {
-      const saved = await saveResult(sessionStorage.getItem("authToken"), data, editing?.id);
-      setResults((items) => items.map((item) => item.id === saved.id ? saved : item));
+      const saved = await saveResult(
+        sessionStorage.getItem("authToken"),
+        data,
+        editing?.id,
+      );
+      setResults((items) => [
+        ...items.filter((item) => item.id !== saved.id),
+        saved,
+      ]);
+      setPage(1);
       toast.success("Result updated successfully.");
       setEditing(null);
     } catch (requestError) {
@@ -93,9 +99,11 @@ function Result() {
     setBusy(true); setActionError(null);
     try {
       await deleteResult(sessionStorage.getItem("authToken"), result.id);
-      setLoading(true);
-      setReload((value) => value + 1);
-      if (editing?.id === result.id) setEditing(null);
+      setResults((items) => items.filter((item) => item.id !== result.id));
+      setPage(1);
+      if (editing?.enrollment_id === result.enrollment_id &&
+          editing?.subject_id === result.subject_id &&
+          editing?.term === result.term) setEditing(null);
       toast.success("Result deleted successfully.");
     } catch (requestError) {
       setActionError(requestError);
@@ -108,6 +116,7 @@ function Result() {
   function retryLoading() {
     setError(null);
     setOptionsError(null);
+    setPage(1);
     setLoading(true);
     setReload((value) => value + 1);
     setOptionsReload((value) => value + 1);
@@ -124,6 +133,19 @@ function Result() {
     );
   }
 
+  const combinedResults = results;
+  const pageSize = 20;
+  const combinedPagination = {
+    page,
+    limit: pageSize,
+    total: combinedResults.length,
+    totalPages: Math.ceil(combinedResults.length / pageSize),
+  };
+  const visibleCombinedResults = combinedResults.slice(
+    (page - 1) * pageSize,
+    page * pageSize,
+  );
+
   return (
     <div className="mx-auto max-w-3xl text-slate-900">
       <h1 className="text-xl font-bold sm:text-2xl">Results</h1>
@@ -132,8 +154,8 @@ function Result() {
           {actionError && <div className="mt-4"><ResultRequestError error={actionError} /></div>}
           {options === null ? <p className="mt-4 text-sm text-slate-600">Loading result options...</p> :
             editing && (
-              <ResultForm key={editing.id} options={options} editing={editing}
-                initialExamType="" showCancel busy={busy} saving={busy} onSave={handleSave}
+              <ResultForm key={`${editing.enrollment_id}-${editing.subject_id}-${editing.term}`} options={options} editing={editing}
+                showCancel busy={busy} saving={busy} onSave={handleSave}
                 onCancel={() => { setEditing(null); setActionError(null); }} role={user.role} />
             )}
         </>
@@ -149,15 +171,12 @@ function Result() {
         </div>
       ) : loading ? (
         <p className="mt-4 text-sm text-slate-600">Loading results...</p>
-      ) : results.length === 0 ? (
+      ) : combinedResults.length === 0 ? (
         <div className="mt-6">
           <NotFoundState title="No results found" description="There are no results to display yet.">
             {canManageResults && (
               <div className="flex flex-wrap justify-center gap-2">
                 <Link to="/result/new" className={buttonClass}>Create result</Link>
-                <Link to="/result/new?type=test" className={buttonClass}>Create test</Link>
-                <Link to="/result/new?type=exam" className={buttonClass}>Create exam</Link>
-                <Link to="/assignment/new" className={buttonClass}>Create assignment</Link>
               </div>
             )}
           </NotFoundState>
@@ -167,21 +186,22 @@ function Result() {
         {canManageResults && (
           <div className="mt-6 flex flex-wrap gap-2">
             <Link to="/result/new" className={buttonClass}>Create result</Link>
-            <Link to="/result/new?type=test" className={buttonClass}>Create test</Link>
-            <Link to="/result/new?type=exam" className={buttonClass}>Create exam</Link>
-            <Link to="/assignment/new" className={buttonClass}>Create assignment</Link>
           </div>
         )}
         <ul className="mt-6 space-y-3">
-          {results.map((result) => (
+          {visibleCombinedResults.map((result) => (
             <li key={result.id} className="rounded-xl border border-slate-200 bg-white p-5">
-              <h2 className="font-semibold">{result.subject_name}</h2>
+              <h2 className="font-semibold">{result.subject_name} ({result.subject_code})</h2>
               <p className="text-sm text-slate-600">{result.class_name} - {result.academic_year}</p>
-              {user.role !== "student" && (
-                <p className="text-sm text-slate-600">{result.student_first_name} {result.student_last_name}</p>
-              )}
-              <p className="mt-2 text-sm capitalize">{result.term} term - {result.exam_type}</p>
-              <p className="text-sm font-semibold">Score: {result.score} / {result.max_score}</p>
+              <p className="text-sm text-slate-600">{result.student_first_name} {result.student_last_name}</p>
+              <p className="mt-2 text-sm capitalize">{result.term} term</p>
+              <div className="mt-3 grid gap-2 text-sm sm:grid-cols-3">
+                <p>Test: <span className="font-semibold">{result.test_score} / 20</span></p>
+                <p>Assignment: <span className="font-semibold">{result.assignment_score} / 20</span></p>
+                <p>Exam: <span className="font-semibold">{result.exam_score} / 60</span></p>
+              </div>
+              <p className="mt-3 text-sm font-semibold">Total: {result.total_score} / 100</p>
+              <p className="text-sm font-semibold">Grade: {result.grade}</p>
               {result.remarks && <p className="text-sm text-slate-600">{result.remarks}</p>}
               {canManageResults && (
                 <div className="mt-3 flex gap-2">
@@ -201,7 +221,7 @@ function Result() {
           ))}
         </ul>
         <Pagination
-          pagination={pagination}
+          pagination={combinedPagination}
           disabled={loading}
           onPageChange={(nextPage) => {
             setPage(nextPage);

@@ -33,7 +33,7 @@ src/
   component/
     Layout.jsx             Navigation, search, account menu, responsive sidebar
     ResourcePage.jsx       Shared class/subject CRUD UI
-    ResultForm.jsx         Individual and class-wide result form
+    ResultForm.jsx         Combined student result form
     ResultCreatePage.jsx   Result creation orchestration
     PageError.jsx          Page-level error presentation
   pages/                   Route-level screens
@@ -184,10 +184,8 @@ show the standard session-required error or sign-in prompt.
 | `/subject/assign` | Assign subjects and teachers to classes | Admin only |
 | `/enrollment` | Class and subject enrollment | Admin and student |
 | `/result` | Result list and management | Admin, teacher, and student |
-| `/result/new` | General individual result | Admin and teacher |
-| `/result/new?type=test` | Class-wide test | Admin and teacher |
-| `/result/new?type=exam` | Class-wide exam | Admin and teacher |
-| `/assignment/new` | Class-wide assignment | Admin and teacher |
+| `/result/new` | Combined student result | Admin and teacher |
+| `/assignment/new` | Redirects to `/result/new` | Admin and teacher |
 | `/profile` | Session profile details | Signed-in user |
 | `/settings` | Account, workspace preference, and session settings | Signed-in user |
 
@@ -221,10 +219,9 @@ protected operation.
 
 - View classes and subjects.
 - View assigned class/subject relationships.
-- Create individual results and class-wide tests, exams, and assignments.
+- Create one combined result containing test, assignment, and exam scores.
 - General result options are scoped to subjects assigned to the teacher.
-- Class-wide test/exam/assignment creation applies to all students enrolled
-  in the selected class and term.
+- A combined result applies to one student, subject, and term.
 
 ### Student
 
@@ -696,9 +693,9 @@ The frontend validates a `results` array with records such as:
   "student_first_name": "Grace",
   "student_last_name": "Hopper",
   "term": "first",
-  "exam_type": "exam",
-  "score": 82,
-  "max_score": 100,
+  "assignment_score": 18,
+  "test_score": 17,
+  "exam_score": 50,
   "remarks": null
 }
 ```
@@ -743,39 +740,36 @@ only options eligible for that teacher's assigned subjects.
 
 Creates a result record.
 
-Individual result body:
+Combined result body:
 
 ```json
 {
   "enrollment_id": 20,
   "subject_id": 3,
   "term": "first",
-  "exam_type": "exam",
-  "score": 82,
-  "max_score": 100,
+  "assignment_score": 18,
+  "test_score": 17,
+  "exam_score": 50,
   "remarks": null
 }
 ```
 
-The frontend validates `exam_type` as `assignment`, `test`, or `exam`.
-
-For class-wide test, exam, and assignment creation, the frontend sends one
-POST request per student:
+The frontend sends one combined request:
 
 ```json
 {
   "enrollment_id": 20,
   "subject_id": 3,
   "term": "first",
-  "exam_type": "test",
-  "score": 82,
-  "max_score": 100,
+  "assignment_score": 18,
+  "test_score": 17,
+  "exam_score": 50,
   "remarks": null
 }
 ```
 
-The frontend derives the student list from all students enrolled in the selected
-class and term, then applies the same score and subject data to each one.
+The backend calculates `total_score` and `grade`. Assignment and test scores
+range from 0 to 20; exam scores range from 0 to 60.
 
 #### `PUT /results/:id`
 
@@ -843,9 +837,11 @@ academic_year: string
 student_first_name: string
 student_last_name: string
 term: string
-exam_type: string
-score: number
-max_score: number
+assignment_score: number
+test_score: number
+exam_score: number
+total_score: number
+grade: string
 remarks: null | string
 ```
 
@@ -902,26 +898,17 @@ remarks: null | string
 The page is role-neutral, but a valid session is required to call protected
 class endpoints.
 
-### Record an individual result
+### Record a combined result
 
 1. Admin or teacher opens `/result/new`.
 2. `GET /results/options` loads eligible class-subject-student combinations.
-3. Select class, term, subject, student, result type, score, maximum score,
-   and remarks.
-4. `POST /results` creates one result.
+3. Select class, term, subject, and student.
+4. Enter test, assignment, and exam scores from 0 to 100.
+5. The frontend derives total and grade and accepts optional remarks.
+6. It sends one `POST /results` request.
 
-### Record a class-wide test, exam, or assignment
-
-1. Admin or teacher opens one of:
-   - `/result/new?type=test`
-   - `/result/new?type=exam`
-   - `/assignment/new`
-2. Select class, term, subject, score, maximum score, and remarks.
-3. The form derives every student enrolled in that class and term.
-4. It sends one `POST /results` request per student.
-5. The UI reports how many students received the record.
-
-The form does not require a single student selection for these types.
+The Results page displays the backend's combined row with student name, class,
+subject name/code, test, assignment, exam, total, grade, and remarks.
 
 ### Edit or delete a result
 

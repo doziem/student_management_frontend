@@ -1,5 +1,5 @@
-import ResultCreatePage from "../component/ResultCreatePage.jsx";
+import { Navigate } from "react-router-dom";
 
 export default function CreateAssignment() {
-  return <ResultCreatePage assignment />;
+  return <Navigate to="/result/new" replace />;
 }
