@@ -189,13 +189,15 @@ show the standard session-required error or sign-in prompt.
 | `/result/new?type=exam` | Class-wide exam | Admin and teacher |
 | `/assignment/new` | Class-wide assignment | Admin and teacher |
 | `/profile` | Session profile details | Signed-in user |
-| `/settings` | Settings placeholder | Signed-in user |
+| `/settings` | Account, workspace preference, and session settings | Signed-in user |
 
 The responsive layout:
 
 - Uses a collapsible desktop sidebar.
 - Uses a hamburger-driven drawer on mobile.
 - Places Settings at the bottom of the sidebar.
+- Stores workspace density and reduced-motion preferences per account in
+  browser local storage.
 - Provides role-aware navigation search.
 - Keeps the account menu, search dropdown, and navigation above page content
   with explicit z-index layers.
